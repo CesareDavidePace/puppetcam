@@ -79,6 +79,10 @@ tracker reopens on CPU and logs a warning. `puppetcam bench --video 0 --gpu` sho
 
 ## Benchmarks to fill in
 
+For the experimental 3D avatar, run `puppetcam bench --avatar sprout sprout3d sprout3d-soft`
+and paste the output in a [3D benchmark issue](https://github.com/cesaredavidepace/puppetcam/issues/new?template=bench-3d.yml).
+Its cost depends on the GPU, not the CPU: a line `opengl ... (software ...)` means no GPU was used.
+
 Run `puppetcam bench --video 0` and open a PR with your numbers:
 
 | Machine | CPU | Track @480 | Track native | Render 960x540 |

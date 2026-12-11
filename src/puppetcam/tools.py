@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import statistics
+import sys
 import time
 from pathlib import Path
 
@@ -70,6 +71,25 @@ def _summary(ms: list[float]) -> str:
     return f"mean {statistics.fmean(ms):6.2f} ms   p95 {p95:6.2f} ms"
 
 
+def system_line() -> str:
+    """One line to paste with benchmark results: OS, CPU, Python, puppetcam."""
+    import platform
+
+    from . import __version__
+
+    cpu = platform.processor() or platform.machine()
+    if sys.platform == "darwin":
+        try:
+            import subprocess
+
+            cpu = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True,
+                                 text=True, timeout=2).stdout.strip() or cpu
+        except Exception:
+            pass
+    return (f"system  {platform.system()} {platform.release()} | {cpu} | "
+            f"Python {platform.python_version()} | puppetcam {__version__}")
+
+
 def bench_render(sizes: list[tuple[int, int]], frames: int = 300, avatar: str | None = None,
                  theme: str | None = None) -> list[str]:
     cv2.setNumThreads(1)
@@ -85,7 +105,12 @@ def bench_render(sizes: list[tuple[int, int]], frames: int = 300, avatar: str | 
             t0 = time.perf_counter()
             av.render(p, 1 / 30)
             ms.append((time.perf_counter() - t0) * 1000.0)
-        lines.append(f"render  {w}x{h:<5} {_summary(ms[10:])}")
+        if w == sizes[0][0] and h == sizes[0][1] and getattr(av, "renderer", ""):
+            lines.append(f"opengl  {av.renderer}")
+        name = avatar or th.avatar
+        lines.append(f"render  {name:<13} {w}x{h:<5} {_summary(ms[10:])}")
+        if hasattr(av, "close"):
+            av.close()
     return lines
 
 

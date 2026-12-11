@@ -266,13 +266,18 @@ class SproutAvatar(Avatar):
         self._fill(head(self._ellipse(x - side * 0.04, 0.03, 0.09, 0.18)), self.c["headphones_pad"])
 
     def _draw_badge(self) -> None:
-        scale = self.height / 720.0
-        text = "AVATAR"
-        font = cv2.FONT_HERSHEY_SIMPLEX
-        fs, th = 0.6 * scale * 1.4, max(1, round(2 * scale))
-        (tw, tht), _ = cv2.getTextSize(text, font, fs, th)
-        pad = round(10 * scale)
-        x0, y1 = round(18 * scale), self.height - round(18 * scale)
-        x1, y0 = x0 + tw + 2 * pad, y1 - tht - 2 * pad
-        cv2.rectangle(self._out, (x0, y0), (x1, y1), (40, 30, 25), -1, cv2.LINE_AA)
-        cv2.putText(self._out, text, (x0 + pad, y1 - pad), font, fs, (235, 235, 235), th, cv2.LINE_AA)
+        draw_badge(self._out)
+
+
+def draw_badge(img: np.ndarray) -> None:
+    """The 'AVATAR' label in the bottom-left corner, so people know it's not a real camera."""
+    scale = img.shape[0] / 720.0
+    text = "AVATAR"
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    fs, th = 0.6 * scale * 1.4, max(1, round(2 * scale))
+    (tw, tht), _ = cv2.getTextSize(text, font, fs, th)
+    pad = round(10 * scale)
+    x0, y1 = round(18 * scale), img.shape[0] - round(18 * scale)
+    x1, y0 = x0 + tw + 2 * pad, y1 - tht - 2 * pad
+    cv2.rectangle(img, (x0, y0), (x1, y1), (40, 30, 25), -1, cv2.LINE_AA)
+    cv2.putText(img, text, (x0 + pad, y1 - pad), font, fs, (235, 235, 235), th, cv2.LINE_AA)

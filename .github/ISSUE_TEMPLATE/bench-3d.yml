@@ -1,0 +1,36 @@
+name: 3D avatar benchmark
+description: Paste the output of the 3D benchmark from your machine
+title: "3D bench: <your machine>"
+labels: [benchmark, 3d]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Run this and paste everything it prints below:
+        ```
+        puppetcam bench --avatar sprout sprout3d sprout3d-soft
+        ```
+  - type: textarea
+    id: output
+    attributes:
+      label: Benchmark output
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Your machine
+      placeholder: e.g. MacBook Air M1 8 GB, on battery / ThinkPad T14 with Intel Iris Xe
+    validations:
+      required: true
+  - type: dropdown
+    id: look
+    attributes:
+      label: Which look do you prefer?
+      options: ["2D (sprout)", "3D cartoon (sprout3d)", "3D soft (sprout3d-soft)", "No preference"]
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Did it run smoothly in a real call (puppetcam --avatar sprout3d)? Fans spinning? Errors?

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **3D avatar (experimental):** `sprout3d` (cartoon) and `sprout3d-soft`, the default avatar as a
+  real 3D model rendered with OpenGL. Same themes (colors, head shape, eyes, sprout, glasses).
+  Install with `pip install "puppetcam[3d]"`, then `puppetcam --avatar sprout3d`.
+- `puppetcam bench` takes several avatars (`--avatar sprout sprout3d sprout3d-soft`) and starts
+  with a line describing the machine, so results can be pasted as is.
+- New issue form to share 3D benchmark results.
+
 ## 0.2.1
 
 Fixes from the first Linux report ([#1](https://github.com/cesaredavidepace/puppetcam/issues/1)),

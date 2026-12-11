@@ -309,6 +309,22 @@ Performance notes and measurements: [docs/optimization.md](docs/optimization.md)
 - The **AVATAR badge is on by default**. People in a call deserve to know they are looking at
   an avatar. You can hide it, but please tell them.
 
+## 3D avatar (experimental)
+
+Sprout also comes as a real 3D model, in two looks: `sprout3d` (cartoon shading with an ink
+outline) and `sprout3d-soft` (soft light, like a vinyl toy). Same themes, same tracking.
+
+```bash
+pip install "puppetcam[3d]"
+puppetcam --avatar sprout3d          # or sprout3d-soft; add --save to keep it
+```
+
+It renders with OpenGL, so unlike the 2D avatar it wants a GPU (any integrated one is fine).
+Without one it still works, on the CPU, but costs tens of milliseconds per frame. Check your
+machine with `puppetcam bench --avatar sprout sprout3d sprout3d-soft` and, if you can,
+[share the numbers](https://github.com/cesaredavidepace/puppetcam/issues/new?template=bench-3d.yml).
+Beanie and headphones are 2D-only for now.
+
 ## Write your own avatar
 
 ```python

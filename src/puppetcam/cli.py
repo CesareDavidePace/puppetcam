@@ -137,10 +137,15 @@ def _cmd_settings(a: argparse.Namespace) -> None:
 
 
 def _cmd_bench(a: argparse.Namespace) -> None:
-    from .tools import bench_render, bench_tracker
+    from .tools import bench_render, bench_tracker, system_line
 
-    for line in bench_render(a.sizes, avatar=a.avatar, theme=a.theme):
-        print(line)
+    print(system_line())
+    for avatar in a.avatar or [None]:
+        try:
+            for line in bench_render(a.sizes, avatar=avatar, theme=a.theme):
+                print(line, flush=True)
+        except RuntimeError as exc:  # e.g. a 3D avatar without moderngl or OpenGL
+            print(f"render  {avatar:<13} skipped: {exc}")
     if a.video is not None:
         widths = [None if w == 0 else w for w in a.track_widths]
         for line in bench_tracker(a.video, widths, gpu=a.gpu):
@@ -220,7 +225,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--video", default=None, help="video file or camera index for tracker timing")
     b.add_argument("--track-widths", type=int, nargs="+", default=[320, 480, 0],
                    help="0 = native width")
-    b.add_argument("--avatar", default=None)
+    b.add_argument("--avatar", nargs="+", default=None,
+                   help="one or more avatars to time, e.g. --avatar sprout sprout3d sprout3d-soft")
     b.add_argument("--theme", default=None)
     b.add_argument("--gpu", action="store_true")
     b.set_defaults(func=_cmd_bench)

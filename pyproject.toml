@@ -38,6 +38,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+3d = ["moderngl>=5.8"]  # experimental 3D avatars: sprout3d, sprout3d-soft
 tray = []  # kept so `pip install "puppetcam[tray]"` from older docs still works
 dev = ["pytest>=7", "ruff>=0.5", "imageio>=2.30"]
 

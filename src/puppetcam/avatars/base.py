@@ -20,7 +20,12 @@ from ..params import AvatarParams
 from ..themes import Theme, load_theme
 
 ENTRY_POINT_GROUP = "puppetcam.avatars"
-BUILTIN = {"sprout": "puppetcam.avatars.sprout:SproutAvatar"}
+BUILTIN = {
+    "sprout": "puppetcam.avatars.sprout:SproutAvatar",
+    # Experimental, need pip install "puppetcam[3d]":
+    "sprout3d": "puppetcam.avatars.sprout3d:Sprout3DAvatar",
+    "sprout3d-soft": "puppetcam.avatars.sprout3d:Sprout3DSoftAvatar",
+}
 
 
 class Avatar(ABC):
