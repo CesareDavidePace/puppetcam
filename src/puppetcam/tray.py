@@ -35,11 +35,18 @@ from .themes import builtin_themes, load_theme
 log = logging.getLogger(__name__)
 
 HELP_URL = "https://github.com/cesaredavidepace/puppetcam#something-doesnt-work"
+KOFI_URL = "https://ko-fi.com/cesaredavidepace"
 CAMERAS = range(4)
+PANEL_PORT = 8764  # the puppetcam window; any free port if it's taken
 
 
 def log_path() -> Path:
     return config_dir() / "puppetcam.log"
+
+
+def panel_url_path() -> Path:
+    """Where the running app leaves its window's address, so a second launch opens it."""
+    return config_dir() / "panel.url"
 
 
 def avatar_icon(theme: str | None, size: int = 256, on: bool = True):
@@ -102,6 +109,7 @@ class SingleInstance:
 class TrayApp:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or load_settings()
+        self.panel = None
         self.session = None
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
@@ -352,9 +360,11 @@ class TrayApp:
 
         return Menu(
             Item(lambda item: self.status(), status_clicked, enabled=lambda item: bool(self.error)),
+            Item("Open puppetcam…", lambda icon, item: self.open_window(), default=True,
+                 visible=lambda item: self.panel is not None),
             Menu.SEPARATOR,
             Item("Avatar camera", lambda icon, item: self.stop() if self.running else self.start(),
-                 checked=lambda item: self.running, default=True),
+                 checked=lambda item: self.running),
             Item("Recalibrate (relaxed face)", lambda icon, item: self.session and self.session.recalibrate(),
                  enabled=lambda item: self.running),
             Item("Away mode", lambda icon, item: self.toggle_away(),
@@ -381,6 +391,7 @@ class TrayApp:
                  checked=lambda item: autostart.is_enabled()),
             Item("Open settings file", lambda icon, item: self._open_settings()),
             Item("Open log", lambda icon, item: open_in_editor(log_path())),
+            Item("Support puppetcam on Ko-fi ☕", lambda icon, item: webbrowser.open(KOFI_URL)),
             Item(f"Quit puppetcam {__version__}", quit_app),
         )
 
@@ -390,13 +401,46 @@ class TrayApp:
             save_settings(self.settings, path)
         open_in_editor(path)
 
-    def run(self) -> None:
+    def open_window(self) -> None:
+        if self.panel is not None:
+            self.panel.open_window()
+
+    def start_panel(self) -> None:
+        from .panel import PanelServer
+
+        try:
+            self.panel = PanelServer(self, port=PANEL_PORT)
+        except OSError as exc:  # the tray works without its window
+            log.error("Could not start the puppetcam window: %s", exc)
+            return
+        try:
+            path = panel_url_path()
+            path.write_text(self.panel.url, encoding="utf-8")
+            path.chmod(0o600)  # the address carries the window's key
+        except OSError:
+            log.debug("could not save the window address", exc_info=True)
+
+    def run(self, open_window: bool = False) -> None:
         import pystray
 
+        first_run = not settings_path().exists()
+        self.start_panel()
         self.start()  # on this (main) thread, before the icon takes it over
+        if self.panel is not None and (open_window or first_run):
+            self.panel.open_window()
+        if first_run:
+            try:
+                save_settings(self.settings)  # next time, no window unless asked
+            except OSError:
+                pass
         self.icon = pystray.Icon("puppetcam", avatar_icon(self.settings.theme, on=self.running),
                                  f"puppetcam: {self.status()}", menu=self.menu())
-        self.icon.run()
+        try:
+            self.icon.run()
+        finally:
+            if self.panel is not None:
+                self.panel.close()
+                panel_url_path().unlink(missing_ok=True)
 
 
 def _setup_logging() -> None:
@@ -424,7 +468,21 @@ def _hide_dock_icon() -> None:
         log.debug("could not hide the Dock icon", exc_info=True)
 
 
-def main() -> None:
+def open_running_window() -> bool:
+    """puppetcam is already running: open its window instead of starting a second one."""
+    try:
+        url = panel_url_path().read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    if not url.startswith("http://127.0.0.1:"):
+        return False
+    from .panel import open_app_window
+
+    open_app_window(url)
+    return True
+
+
+def main(open_window: bool = False) -> None:
     _setup_logging()
     try:
         import pystray  # noqa: F401
@@ -432,13 +490,20 @@ def main() -> None:
         raise SystemExit(f"The tray app needs pystray: pip install --upgrade puppetcam ({exc})") from None
     try:
         lock = SingleInstance(config_dir() / "tray.lock")  # noqa: F841 - held until exit
+    except RuntimeError as exc:
+        if open_running_window():
+            log.info("puppetcam is already running: opened its window")
+            return
+        log.error("%s", exc)
+        raise SystemExit(1) from None
+    try:
         settings = load_settings()
-    except (RuntimeError, ValueError) as exc:
+    except ValueError as exc:
         log.error("%s", exc)
         raise SystemExit(1) from None
     log.info("puppetcam %s tray, settings in %s", __version__, settings_path())
     _hide_dock_icon()
-    TrayApp(settings).run()
+    TrayApp(settings).run(open_window=open_window)
 
 
 if __name__ == "__main__":

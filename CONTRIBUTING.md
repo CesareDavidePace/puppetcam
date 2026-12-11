@@ -35,6 +35,8 @@ src/puppetcam/
   app.py         wires everything for the live app (Session: start, stop, live changes)
   settings.py    the saved settings file (settings.toml) shared by the CLI and the tray
   tray.py        menu bar / tray app (pystray)
+  panel.py       the puppetcam window: a JSON API on 127.0.0.1 (token + Host check) for web/
+  web/           the window's page (HTML, CSS, JS), shown in an app-style browser window
   autostart.py   start at login: LaunchAgent, HKCU Run key, XDG autostart
   avatars/       Avatar base class, registry, "sprout" (2D), "sprout3d" (OpenGL), png.py (PNG avatars)
   pngtubers/     PNG avatars that ship with puppetcam (mochi, drawn by packaging/make_pngtuber.py)
@@ -70,6 +72,18 @@ The same rule as above: original characters only.
 Themes are plain TOML. Add yours to `src/puppetcam/themes/` with a short name, check it with
 `puppetcam themes --check`, and include a screenshot in the PR. The tests render every built-in
 theme automatically.
+
+## The website
+
+`site/` is the website (plain HTML, CSS and JS, three.js vendored in `site/vendor/`).
+`site/js/sprout3d.js` is a port of `avatars/sprout3d.py`: keep the two in step when the model
+changes. Preview it with:
+
+```bash
+python site/build.py && python -m http.server -d _site 8000
+```
+
+GitHub Actions publishes it to Pages on every push to `main` that touches it.
 
 ## Building the installers
 

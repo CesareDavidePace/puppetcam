@@ -50,6 +50,7 @@ class VoiceMeter:
         self._quiet = self._hang  # consecutive blocks below it
         self._talking = False
         self._env = 0.0
+        self.db = -120.0  # loudness of the last block, for level meters
         self._window = np.hanning(blocksize).astype(np.float32)
         freqs = np.fft.rfftfreq(blocksize, 1.0 / samplerate)
         self._band = (freqs >= VOICE_BAND_HZ[0]) & (freqs <= VOICE_BAND_HZ[1])
@@ -66,7 +67,8 @@ class VoiceMeter:
         return 10.0 * math.log10(power / len(x) + 1e-12)
 
     def feed(self, block: np.ndarray) -> float:
-        level = min(max((self.level_db(block) - self.floor_db) / self.range_db, 0.0), 1.0)
+        self.db = self.level_db(block)
+        level = min(max((self.db - self.floor_db) / self.range_db, 0.0), 1.0)
         if level > 0.0:
             self._above += 1
             self._quiet = 0
@@ -115,6 +117,10 @@ class MicLevel:
     def mouth(self) -> float:
         return self.meter.mouth
 
+    def db(self) -> float:
+        """Loudness of the voice band right now, in dB (compare with the threshold)."""
+        return self.meter.db
+
     def start(self) -> MicLevel:
         self._stream.start()
         return self
@@ -132,16 +138,17 @@ def mic_device(setting: str) -> int | str | None:
     return int(setting) if setting.isdigit() else setting
 
 
-def list_mics() -> list[str]:
+def list_mic_devices() -> list[dict]:
+    """Input devices: [{"index": 1, "name": "...", "default": True}, ...]."""
     import sounddevice as sd
 
     default = sd.default.device[0]  # (input, output) pair
-    lines = []
-    for i, dev in enumerate(sd.query_devices()):
-        if dev["max_input_channels"] > 0:
-            mark = "*" if i == default else " "
-            lines.append(f"{mark} {i:2}  {dev['name']}")
-    return lines
+    return [{"index": i, "name": dev["name"], "default": i == default}
+            for i, dev in enumerate(sd.query_devices()) if dev["max_input_channels"] > 0]
+
+
+def list_mics() -> list[str]:
+    return [f"{'*' if d['default'] else ' '} {d['index']:2}  {d['name']}" for d in list_mic_devices()]
 
 
 def try_open_mic(**kwargs) -> MicLevel | None:

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>puppetcam: a lightweight cartoon avatar for video calls and streams</title>
+<meta name="description" content="Free and open source. A cartoon avatar that moves like you in Zoom, Meet and Teams, or a PNGtuber for your stream. Runs locally on your CPU: no GPU, no cloud, no account.">
+<meta property="og:title" content="puppetcam: your face, as a cartoon">
+<meta property="og:description" content="A lightweight avatar for video calls and streams. Free, open source, 100% local on CPU.">
+<meta property="og:image" content="https://cesaredavidepace.github.io/puppetcam/assets/social-preview.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // Theme before first paint: saved choice, else the system's.
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/favicon.png" alt="">puppetcam</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#streams">For streamers</a>
+      <a href="#draw">Draw your own</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#download">Download</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="theme" aria-label="Switch light and dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <a class="gh" href="https://github.com/CesareDavidePace/puppetcam">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.82 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        <span class="label">GitHub</span><span class="stars" id="stars"></span>
+      </a>
+      <a class="btn btn-kofi btn-sm" href="https://ko-fi.com/cesaredavidepace">Support ☕</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- =========================================================== hero -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow"><span class="dot"></span>Free · open source · runs on your CPU</span>
+      <h1>Your face, as a cartoon. <span class="soft">In calls and on stream.</span></h1>
+      <p class="lead">puppetcam turns your webcam into a character that moves like you, for Zoom, Meet and
+        Teams. Or draw your own and let your voice drive it, PNGtuber style, with a transparent
+        background for OBS. Nothing leaves your computer.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#download" id="cta-download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>
+          <span>Download</span>
+        </a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <div class="pip"><span>pip install puppetcam</span><button type="button" data-copy="pip install puppetcam">Copy</button></div>
+      <div class="hero-notes"><span>macOS, Windows, Linux</span><span>No account</span><span>No GPU needed</span></div>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage-card" id="stage" data-avatar="toon">
+        <canvas class="three" id="three" aria-label="Sprout, the 3D avatar, looking at your mouse pointer"></canvas>
+        <canvas class="mochi" id="mochi" aria-label="Mochi, the PNG avatar"></canvas>
+        <div class="stage-top">
+          <div class="seg" role="group" aria-label="Avatar">
+            <button type="button" data-avatar="toon" aria-pressed="true">3D cartoon</button>
+            <button type="button" data-avatar="soft" aria-pressed="false">3D soft</button>
+            <button type="button" data-avatar="mochi" aria-pressed="false">PNG · Mochi</button>
+          </div>
+        </div>
+        <div class="stage-bottom">
+          <span class="badge-avatar">AVATAR</span>
+          <div class="seg states" role="group" aria-label="Expression">
+            <button type="button" data-state="" aria-pressed="true">Normal</button>
+            <button type="button" data-state="happy" aria-pressed="false">Happy</button>
+            <button type="button" data-state="angry" aria-pressed="false">Angry</button>
+          </div>
+          <button type="button" class="mic-btn" id="mic" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            <span>Talk with your mic</span><span class="mic-level"><i id="mic-level"></i></span>
+          </button>
+        </div>
+      </div>
+      <div class="float-tag t1">≈1 ms <small>per frame, on the CPU</small></div>
+      <div class="float-tag t2">🔒 <small>Frames and audio stay on your computer</small></div>
+      <p class="stage-hint">Move your mouse: that's your head in the call. The mic stays in this page.</p>
+    </div>
+  </div>
+</section>
+
+<section class="works">
+  <div class="wrap">
+    <p>Shows up as a webcam in</p>
+    <ul>
+      <li>Zoom</li><li>Google Meet</li><li>Microsoft Teams</li><li>Discord</li><li>Slack</li><li>OBS</li><li>Twitch</li><li>YouTube</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========================================================= two ways -->
+<section id="streams">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Two ways to use it</span>
+      <h2>Camera off in the meeting. <span class="soft">Character on in the stream.</span></h2>
+    </div>
+    <div class="modes">
+      <article class="mode reveal">
+        <span class="eyebrow">Video calls</span>
+        <h3>Your webcam drives it</h3>
+        <p>Head, eyes, brows and mouth follow yours. Step away and it keeps blinking and lip-syncs to your
+          microphone, instead of freezing.</p>
+        <ul><li>Any app that takes a webcam</li><li>AVATAR badge on by default</li><li>Themes in a small text file</li></ul>
+        <div class="shot"><img src="assets/demo.gif" alt="The Sprout avatar turning, smiling and talking" loading="lazy"></div>
+      </article>
+      <article class="mode green reveal">
+        <span class="eyebrow">Streams · PNGtuber</span>
+        <h3>Your voice drives it</h3>
+        <p>Draw a character in a few PNG pictures. Your microphone moves the mouth, no webcam needed, and
+          it sits on your stream with a transparent background.</p>
+        <ul><li>OBS Browser Source, or a chroma key</li><li>Expressions on global hotkeys</li><li>Leaves room for the game on a modest PC</li></ul>
+        <div class="shot"><img src="assets/pngtuber.gif" alt="Mochi, a drawn cat avatar, talking and changing expression" loading="lazy"></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== how it works -->
+<section id="how" style="padding-top:24px">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">How it works</span>
+      <h2>Eleven numbers between you <span class="soft">and your character.</span></h2>
+      <p>No training and no cloud. A pre-trained face model reads your expression, plain arithmetic turns it
+        into eleven numbers, and the avatar draws itself from them, thirty times a second.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><h3>Read</h3><p>MediaPipe finds 52 expression scores and the head pose in your webcam. Or just the loudness of your voice.</p><span class="chip">webcam or mic</span></div>
+      <div class="step reveal"><h3>Map</h3><p>They become eleven numbers relative to your relaxed face: yaw, blink, mouth, smile...</p><span class="chip">calibrated in ½ s</span></div>
+      <div class="step reveal"><h3>Smooth</h3><p>A One Euro filter removes jitter without lag. Away? It blinks and breathes on its own.</p><span class="chip">never freezes</span></div>
+      <div class="step reveal"><h3>Draw</h3><p>The avatar renders and goes out as a virtual webcam, or to OBS with transparency.</p><span class="chip">2D, PNG or 3D</span></div>
+    </div>
+    <div class="params reveal" aria-label="The eleven parameters, live">
+      <span class="chip">yaw <b data-p="yaw">0.00</b></span><span class="chip">pitch <b data-p="pitch">0.00</b></span>
+      <span class="chip">roll <b data-p="roll">0.00</b></span><span class="chip">eye_open_l <b data-p="eye_open_l">1.00</b></span>
+      <span class="chip">eye_open_r <b data-p="eye_open_r">1.00</b></span><span class="chip">gaze_x <b data-p="gaze_x">0.00</b></span>
+      <span class="chip">gaze_y <b data-p="gaze_y">0.00</b></span><span class="chip">mouth_open <b data-p="mouth_open">0.00</b></span>
+      <span class="chip">smile <b data-p="smile">0.00</b></span><span class="chip">brow <b data-p="brow">0.00</b></span>
+      <span class="chip">breath <b data-p="breath">0.00</b></span>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================= draw your own -->
+<section class="draw" id="draw">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">Draw your own</span>
+      <h2 style="margin-top:18px">Two pictures are an avatar. <span class="soft">No code.</span></h2>
+      <ul>
+        <li><span class="n">1</span><div><b>Start simple.</b> <code>idle.png</code> with the mouth closed, <code>talk.png</code> with it open. Done.</div></li>
+        <li><span class="n">2</span><div><b>Add layers.</b> Body, head, eyes, mouth: they turn with your head, and the front ones slide further, like 3D.</div></li>
+        <li><span class="n">3</span><div><b>Add expressions.</b> A folder of pictures that change, and a hotkey to switch to it mid-game.</div></li>
+      </ul>
+      <a class="btn btn-ghost" href="https://github.com/CesareDavidePace/puppetcam/blob/main/docs/png-avatars.md">Read the avatar guide</a>
+    </div>
+    <div class="window reveal">
+      <div class="window-bar"><i></i><i></i><i></i><span>mochi/</span></div>
+      <div class="layers" id="layers">
+        <span class="frame"></span><span class="frame"></span><span class="frame"></span><span class="frame"></span>
+        <img src="assets/mochi/body.png" alt="">
+        <img src="assets/mochi/head.png" alt="">
+        <img src="assets/mochi/eyes.png" alt="">
+        <img src="assets/mochi/mouth.png" alt="">
+        <div class="layer-names"><span class="chip">mouth.png</span><span class="chip">eyes.png</span><span class="chip">head.png</span><span class="chip">body.png</span></div>
+      </div>
+<pre class="code"><span class="c"># avatar.toml</span>
+<span class="k">[[layers]]</span>
+image = <span class="s">"eyes.png"</span>
+blink = <span class="s">"eyes_closed.png"</span>
+depth = 1.4
+
+<span class="k">[states.happy]</span>
+key = <span class="s">"ctrl+alt+1"</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== light -->
+<section id="light">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Light by design</span>
+      <h2>Runs next to your call. <span class="soft">Or your game.</span></h2>
+      <p>No GPU and no fan noise: the avatar is drawn in about a millisecond, and without the webcam the face
+        tracker doesn't even load.</p>
+    </div>
+    <div class="stats">
+      <div class="stat reveal"><b>0.3<small>ms</small></b><p>to draw a frame of the 2D avatar</p></div>
+      <div class="stat reveal"><b>1.5<small>ms</small></b><p>for a layered PNG avatar</p></div>
+      <div class="stat reveal"><b>15<small>%</small></b><p>of one CPU core in PNGtuber mode, at 30 fps</p></div>
+      <div class="stat reveal"><b>0<small>bytes</small></b><p>of video or audio sent anywhere</p></div>
+    </div>
+    <p class="footnote">Measured at 960×540 on an Apple M5 Pro with <code>puppetcam bench</code>. Run it on your machine and share the numbers.</p>
+  </div>
+</section>
+
+<!-- ============================================================ privacy -->
+<section id="privacy" style="padding-top:24px">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Private by default</span>
+      <h2>Honest about being <span class="soft">an avatar.</span></h2>
+    </div>
+    <div class="cards3">
+      <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h3>Stays on your computer</h3><p>Frames, audio and face data are processed in memory and never saved or sent. The only download is the face model, once.</p></div>
+      <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16v10H4zM8 12h8"/></svg></div><h3>AVATAR badge on</h3><p>People in a call deserve to know they're looking at an avatar. The label is on by default; if you hide it, tell them.</p></div>
+      <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></div><h3>Open source, MIT</h3><p>Read every line. No account, no telemetry, no ads. Avatars and themes are plain files you own.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================== download -->
+<section id="download" style="background:var(--soft)">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow" id="version">Download</span>
+      <h2>Get puppetcam. <span class="soft">It's free.</span></h2>
+      <p>For video calls you also need OBS Studio installed once, for its virtual camera driver. For a stream, you don't.</p>
+    </div>
+    <div class="platforms">
+      <div class="platform reveal"><span class="os">macOS</span><h3>Apple Silicon</h3><p>A menu bar app. The first time, allow it in Privacy &amp; Security.</p><a class="btn btn-primary" data-asset="macos" href="https://github.com/CesareDavidePace/puppetcam/releases/latest">Download .dmg</a></div>
+      <div class="platform reveal"><span class="os">Windows</span><h3>Windows 10 and 11</h3><p>A tray app, installed in your user folder: no admin rights.</p><a class="btn btn-primary" data-asset="windows" href="https://github.com/CesareDavidePace/puppetcam/releases/latest">Download .exe</a></div>
+      <div class="platform reveal"><span class="os">Linux</span><h3>Three commands</h3><pre>sudo apt install pipx
+pipx install puppetcam
+~/.local/bin/puppetcam setup</pre><a class="btn btn-ghost" href="https://github.com/CesareDavidePace/puppetcam#linux-in-three-commands">Linux guide</a></div>
+      <div class="platform reveal"><span class="os">Any OS</span><h3>With Python</h3><pre>pip install puppetcam
+puppetcam doctor
+puppetcam</pre><a class="btn btn-ghost" href="https://github.com/CesareDavidePace/puppetcam#quick-start">Quick start</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ support -->
+<section class="support" id="support">
+  <div class="wrap">
+    <div class="box reveal">
+      <div class="cup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/></svg></div>
+      <div>
+        <h2>puppetcam is free, and will stay free.</h2>
+        <p>It's made by one person in their spare time. If it saved you from a black square in a meeting, or it's on your stream, a coffee keeps it going: signed installers, new avatars, fewer rough edges.</p>
+      </div>
+      <a class="btn btn-kofi" href="https://ko-fi.com/cesaredavidepace">Buy me a coffee on Ko-fi</a>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap reveal">
+    <h2>Fewer black squares. <span class="soft">More you.</span></h2>
+    <div class="hero-cta"><a class="btn btn-primary" href="#download">Download puppetcam</a><a class="btn btn-ghost" href="https://github.com/CesareDavidePace/puppetcam">Star it on GitHub</a></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#"><img src="assets/favicon.png" alt="">puppetcam</a>
+      <p>A lightweight cartoon avatar for video calls and streams. MIT licensed.</p>
+    </div>
+    <div><h4>Use it</h4><ul><li><a href="#download">Download</a></li><li><a href="https://github.com/CesareDavidePace/puppetcam#quick-start">Quick start</a></li><li><a href="https://github.com/CesareDavidePace/puppetcam#streaming-pngtuber-mode">For streamers</a></li><li><a href="https://github.com/CesareDavidePace/puppetcam/blob/main/docs/png-avatars.md">PNG avatars</a></li></ul></div>
+    <div><h4>Project</h4><ul><li><a href="https://github.com/CesareDavidePace/puppetcam">GitHub</a></li><li><a href="https://github.com/CesareDavidePace/puppetcam/releases">Releases</a></li><li><a href="https://github.com/CesareDavidePace/puppetcam/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/CesareDavidePace/puppetcam/issues">Report a problem</a></li></ul></div>
+    <div><h4>Support</h4><ul><li><a href="https://ko-fi.com/cesaredavidepace">Ko-fi ☕</a></li><li><a href="https://github.com/CesareDavidePace/puppetcam/blob/main/CONTRIBUTING.md">Contribute</a></li><li><a href="https://github.com/CesareDavidePace/puppetcam/discussions">Discussions</a></li></ul></div>
+  </div>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

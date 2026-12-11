@@ -95,6 +95,8 @@ class Session:
         self.preview = None
         self.browser = None
         self.hotkeys = None
+        self.latest_frame = None  # a copy of the last frame, kept only while the panel shows it
+        self._preview_until = 0.0
         try:
             if cfg.mic or not cfg.webcam:  # without the webcam the microphone is the only input
                 self.mic = try_open_mic(device=mic_device(cfg.mic_device), floor_db=cfg.mic_threshold_db)
@@ -160,6 +162,10 @@ class Session:
         """A hotkey turns its expression on, and pressed again back off."""
         self.set_state(None if self.avatar.state == state else state)
 
+    def want_preview(self) -> None:
+        """The panel is showing the avatar: keep ``latest_frame`` fresh for two more seconds."""
+        self._preview_until = time.monotonic() + 2.0
+
     @property
     def presence(self) -> Presence:
         return self.engine.state.presence
@@ -198,6 +204,8 @@ class Session:
             frame_times.append(t)
             if vcam:
                 vcam.send(frame)
+            if t < self._preview_until:
+                self.latest_frame = (frame if frame is not None else self.avatar.compose(rgba)).copy()
 
             fps = (len(frame_times) - 1) / (frame_times[-1] - frame_times[0]) if len(frame_times) > 1 else 0.0
             track = sum(sensor.track_ms) / len(sensor.track_ms) if sensor and sensor.track_ms else 0.0

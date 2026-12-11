@@ -3,6 +3,10 @@
 **A lightweight animated avatar for video calls and streams. Runs 100% locally, on CPU, with no
 training and no cloud.**
 
+[Website](https://cesaredavidepace.github.io/puppetcam/) ·
+[Download](https://github.com/cesaredavidepace/puppetcam/releases/latest) ·
+[Support it on Ko-fi ☕](https://ko-fi.com/cesaredavidepace)
+
 Camera off in a meeting feels like a black hole; camera on isn't always an option.
 puppetcam turns your webcam into a cartoon that moves like you: head, eyes, brows,
 mouth. Zoom, Meet, Teams and anything else just see a normal webcam.
@@ -91,6 +95,24 @@ meeting app pick **"OBS Virtual Camera"** (or "puppetcam" on Linux) as the camer
 Preview window keys: `q` quit · `c` recalibrate · `a` toggle away mode · `b` toggle the AVATAR badge ·
 `1`-`9` expressions, `0` back to normal (PNG avatars that have them).
 
+### The puppetcam window
+
+The installed app opens a window the first time (and whenever you pick **Open puppetcam…** in
+the icon's menu, or run `puppetcam app`):
+
+- **Home:** the live avatar, the on/off switch, recalibrate, away mode and expressions, and how to
+  pick it in a call or add it to OBS.
+- **Avatar:** every character with a live thumbnail (Sprout, PNG avatars, 3D), the themes, and
+  the expressions with their hotkeys.
+- **Stream:** the OBS browser source and its address, chroma backgrounds, the no-webcam mode,
+  global hotkeys.
+- **Camera & mic:** webcam, sensitivity, microphone and the mouth threshold with a live level meter.
+- **Settings:** the AVATAR badge, start at login, video size and frame rate.
+
+It's a small page served by puppetcam on `127.0.0.1` only, guarded by a random key, shown in an
+app-style window when Chrome, Edge, Brave or Chromium is installed (or in your browser). Closing
+it doesn't stop the avatar: the icon does.
+
 ### The menu bar / tray icon
 
 The installed app, or `puppetcam tray`, puts the avatar's face in the macOS menu bar or the
@@ -100,7 +122,8 @@ Windows tray (grey when the camera is off). From its menu:
 - **Avatar** (Sprout, PNG avatars, 3D), **Expression**, **Theme**, **Sensitivity**, **Camera**,
   **Show AVATAR badge**
 - **Use the webcam** (off: the microphone moves the mouth), **OBS browser source**
-- **Start at login**, **Open settings file**, **Open log** (attach it to bug reports)
+- **Open puppetcam…** (the window), **Start at login**, **Open settings file**, **Open log**
+  (attach it to bug reports), **Support puppetcam on Ko-fi**
 
 If something fails (no virtual camera, webcam busy) the first line of the menu says so;
 click it for help. Every change is saved, so a terminal `puppetcam` starts the same way.
@@ -487,6 +510,13 @@ What's coming next. Priorities follow your feedback: open an
 - [ ] Upper body: shoulders and hands from MediaPipe Pose Landmarker (lite)
 - [ ] "Your photo" avatar: animate a single photo by mesh warping, still CPU-only
 - [ ] Adaptive tracking rate (slow down when you're still, not only when away)
+
+## Support
+
+puppetcam is free and open source, made by one person in their spare time. If it saves you from
+a black square in a meeting, or it's on your stream, you can
+[buy me a coffee on Ko-fi](https://ko-fi.com/cesaredavidepace). It goes into signed installers,
+new avatars and fewer rough edges. Bug reports, avatars and themes help just as much.
 
 ## License
 

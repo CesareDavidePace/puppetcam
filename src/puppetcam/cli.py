@@ -136,6 +136,12 @@ def _cmd_tray(a: argparse.Namespace) -> None:
     tray_main()
 
 
+def _cmd_app(a: argparse.Namespace) -> None:
+    from .tray import main as tray_main
+
+    tray_main(open_window=True)
+
+
 def _cmd_settings(a: argparse.Namespace) -> None:
     from .settings import load_settings, open_in_editor, save_settings, settings_path, settings_to_toml
 
@@ -256,6 +262,9 @@ def build_parser() -> argparse.ArgumentParser:
     t = sub.add_parser("tray", help="menu bar / tray app: on/off, theme, sensitivity, start at login")
     t.set_defaults(func=_cmd_tray)
 
+    ap = sub.add_parser("app", help="the puppetcam window (and the tray icon): preview, avatars, settings")
+    ap.set_defaults(func=_cmd_app)
+
     st = sub.add_parser("settings", help="show the saved settings (change them with: puppetcam ... --save)")
     st.add_argument("--edit", action="store_true", help="open the settings file in a text editor")
     st.add_argument("--reset", action="store_true", help="delete the file, back to the defaults")
@@ -311,7 +320,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-COMMANDS = {"run", "tray", "setup", "settings", "bench", "demo", "themes", "download-model", "avatars",
+COMMANDS = {"run", "tray", "app", "setup", "settings", "bench", "demo", "themes", "download-model", "avatars",
             "mics", "doctor"}
 VERBOSE = ("-v", "--verbose")
 

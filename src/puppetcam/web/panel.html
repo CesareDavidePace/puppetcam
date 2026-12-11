@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>puppetcam</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="side">
+    <div class="brand"><img src="/favicon.png" alt=""><div><b>puppetcam</b><small id="version"></small></div></div>
+    <nav aria-label="Sections">
+      <button class="nav-item" data-page="home" aria-current="page">
+        <svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/></svg>Home</button>
+      <button class="nav-item" data-page="avatar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Avatar</button>
+      <button class="nav-item" data-page="stream">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Stream</button>
+      <button class="nav-item" data-page="input">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Camera &amp; mic</button>
+      <button class="nav-item" data-page="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
+    </nav>
+    <div class="side-foot">
+      <div class="kofi-card">
+        <b>Free, and staying free</b>
+        <p>Made by one person. A coffee keeps it going.</p>
+        <button class="btn btn-kofi btn-block" data-open="kofi">Support on Ko-fi ☕</button>
+      </div>
+      <button class="link" data-open="help">Help and documentation</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top">
+      <div>
+        <h1 id="title">Home</h1>
+        <span class="status" id="status"><i></i><span>Connecting…</span></span>
+      </div>
+      <label class="switch big" title="Turn the avatar camera on or off">
+        <span>Avatar camera</span>
+        <input type="checkbox" id="run"><i></i>
+      </label>
+    </header>
+
+    <div class="banner" id="banner" hidden>
+      <span id="banner-text"></span>
+      <button class="btn btn-sm" id="banner-action" hidden>Set it up</button>
+    </div>
+
+    <!-- =============================================================== home -->
+    <section class="page" data-page="home">
+      <div class="home-grid">
+        <div class="card preview-card">
+          <div class="preview">
+            <img id="preview" alt="Your avatar, live">
+            <div class="preview-off" id="preview-off">
+              <img src="/favicon.png" alt=""><b>The avatar camera is off</b>
+              <button class="btn btn-primary" id="start-big">Turn it on</button>
+            </div>
+            <span class="pill presence" id="presence"></span>
+          </div>
+          <div class="preview-bar">
+            <button class="btn btn-sm" data-action="recalibrate" title="Look at the camera with a relaxed face">Recalibrate</button>
+            <button class="btn btn-sm" data-action="away" id="away">Away mode</button>
+            <div class="states" id="home-states"></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <span class="eyebrow">In a call</span>
+            <h3>Pick “OBS Virtual Camera”</h3>
+            <p>In Zoom, Meet or Teams, choose it as your camera. Start puppetcam first, and turn off the meeting app's background blur.</p>
+          </div>
+          <div class="card">
+            <span class="eyebrow">On a stream</span>
+            <h3 id="stream-title">Transparent, in OBS</h3>
+            <p id="stream-text"></p>
+            <div class="copy-row" id="stream-copy" hidden><code id="stream-url"></code><button class="btn btn-sm" data-copy-from="stream-url">Copy</button></div>
+            <button class="btn btn-sm" id="stream-on" hidden>Turn on the browser source</button>
+          </div>
+          <div class="card">
+            <span class="eyebrow">Microphone</span>
+            <div class="meter"><i id="home-mic"></i></div>
+            <p class="small" id="mic-hint"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= avatar -->
+    <section class="page" data-page="avatar" hidden>
+      <h2>Character</h2>
+      <div class="gallery" id="avatars"></div>
+      <div id="theme-block">
+        <h2>Theme <small>for Sprout</small></h2>
+        <div class="gallery small" id="themes"></div>
+      </div>
+      <h2>Expressions</h2>
+      <div class="card" id="expressions"></div>
+      <div class="card make">
+        <div>
+          <span class="eyebrow">Your own character</span>
+          <h3>Two PNG pictures are an avatar</h3>
+          <p>Make a folder with <code>idle.png</code> (mouth closed) and <code>talk.png</code> (mouth open), or start from a template you can paint over:</p>
+          <div class="copy-row"><code id="new-cmd">puppetcam avatars --new my-avatar</code><button class="btn btn-sm" data-copy-from="new-cmd">Copy</button></div>
+        </div>
+        <button class="btn" data-open="avatars-guide">Read the guide</button>
+      </div>
+    </section>
+
+    <!-- ============================================================= stream -->
+    <section class="page" data-page="stream" hidden>
+      <div class="rows card">
+        <div class="row">
+          <div><b>OBS browser source</b><p>The avatar with a transparent background. In OBS: Sources → + → Browser, then paste the address.</p></div>
+          <label class="switch"><input type="checkbox" data-setting="browser_source"><i></i></label>
+        </div>
+        <div class="row" id="url-row">
+          <div><b>Address</b><p><code id="url"></code></p></div>
+          <button class="btn btn-sm" data-copy-from="url">Copy</button>
+        </div>
+        <div class="row">
+          <div><b>Background</b><p>One color behind the avatar, for OBS's Chroma Key filter on a camera source.</p></div>
+          <select data-setting="background">
+            <option value="">The avatar's own</option><option value="green">Green</option>
+            <option value="magenta">Magenta</option><option value="blue">Blue</option>
+          </select>
+        </div>
+        <div class="row">
+          <div><b>Use the webcam</b><p>Off: no face tracking. The microphone moves the mouth and the avatar blinks and sways on its own, using very little CPU.</p></div>
+          <label class="switch"><input type="checkbox" data-setting="webcam"><i></i></label>
+        </div>
+        <div class="row">
+          <div><b>Global hotkeys</b><p>Switch expressions while the game has the focus. On a Mac, allow puppetcam in Privacy &amp; Security → Accessibility.</p></div>
+          <label class="switch"><input type="checkbox" data-setting="hotkeys"><i></i></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== input -->
+    <section class="page" data-page="input" hidden>
+      <div class="rows card">
+        <div class="row">
+          <div><b>Webcam</b><p>Your face drives the avatar. Turn it off to use only the microphone.</p></div>
+          <label class="switch"><input type="checkbox" data-setting="webcam"><i></i></label>
+        </div>
+        <div class="row">
+          <div><b>Camera</b><p>If you have more than one.</p></div>
+          <select data-setting="camera" data-number><option value="0">Camera 0</option><option value="1">Camera 1</option><option value="2">Camera 2</option><option value="3">Camera 3</option></select>
+        </div>
+        <div class="row">
+          <div><b>Sensitivity</b><p>Above 1 exaggerates small movements. Lower it if the avatar jitters while you're still.</p></div>
+          <div class="slider"><input type="range" min="1" max="2.5" step="0.1" data-setting="sensitivity" data-number><output></output></div>
+        </div>
+        <div class="row">
+          <div><b>Microphone</b><p>Moves the mouth when you're away, or always without the webcam.</p></div>
+          <select data-setting="mic_device" id="mics"></select>
+        </div>
+        <div class="row">
+          <div><b>Mouth threshold</b><p>Sounds quieter than the mark keep the mouth closed. Talk and watch the bar: raise the threshold if noise alone reaches it. Typing doesn't count.</p>
+            <div class="meter"><i id="input-mic"></i><span class="mark" id="mark"></span></div></div>
+          <div class="slider"><input type="range" min="-60" max="-20" step="1" data-setting="mic_threshold_db" data-number><output></output></div>
+        </div>
+      </div>
+      <h2>If the avatar moves the wrong way</h2>
+      <div class="rows card">
+        <div class="row"><div><b>Reverse left and right</b></div><label class="switch"><input type="checkbox" data-setting="invert_yaw"><i></i></label></div>
+        <div class="row"><div><b>Reverse up and down</b></div><label class="switch"><input type="checkbox" data-setting="invert_pitch"><i></i></label></div>
+        <div class="row"><div><b>Reverse the head tilt</b></div><label class="switch"><input type="checkbox" data-setting="invert_roll"><i></i></label></div>
+        <div class="row"><div><b>Swap the eyes</b></div><label class="switch"><input type="checkbox" data-setting="swap_eyes"><i></i></label></div>
+      </div>
+    </section>
+
+    <!-- =========================================================== settings -->
+    <section class="page" data-page="settings" hidden>
+      <div class="rows card">
+        <div class="row">
+          <div><b>AVATAR badge</b><p>People in a call deserve to know they're looking at an avatar. If you hide it, tell them.</p></div>
+          <label class="switch"><input type="checkbox" data-setting="badge"><i></i></label>
+        </div>
+        <div class="row">
+          <div><b>Start at login</b><p>The icon appears in the menu bar or tray when you log in.</p></div>
+          <label class="switch"><input type="checkbox" id="autostart"><i></i></label>
+        </div>
+        <div class="row">
+          <div><b>Video size</b><p>What the meeting app or OBS receives.</p></div>
+          <select data-setting="size"><option value="640x360">640 × 360</option><option value="960x540">960 × 540</option><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option></select>
+        </div>
+        <div class="row">
+          <div><b>Frame rate</b></div>
+          <select data-setting="fps" data-number><option value="15">15 fps</option><option value="24">24 fps</option><option value="30">30 fps</option></select>
+        </div>
+        <div class="row">
+          <div><b>Tracking rate</b><p>15 uses about half the CPU of 30 and still looks smooth.</p></div>
+          <select data-setting="track_fps" data-number><option value="15">15 per second</option><option value="30">30 per second</option></select>
+        </div>
+      </div>
+      <div class="buttons">
+        <button class="btn" data-action="open_settings">Open the settings file</button>
+        <button class="btn" data-action="open_log">Open the log</button>
+        <button class="btn" data-open="repo">puppetcam on GitHub</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="/panel.js"></script>
+</body>
+</html>

@@ -57,8 +57,10 @@ puppetcam-tray = "puppetcam.tray:main"  # no console window on Windows
 sprout = "puppetcam.avatars.sprout:SproutAvatar"
 
 [project.urls]
-Homepage = "https://github.com/cesaredavidepace/puppetcam"
+Homepage = "https://cesaredavidepace.github.io/puppetcam/"
+Source = "https://github.com/cesaredavidepace/puppetcam"
 Issues = "https://github.com/cesaredavidepace/puppetcam/issues"
+Funding = "https://ko-fi.com/cesaredavidepace"
 
 [tool.setuptools.dynamic]
 version = { attr = "puppetcam.__version__" }
@@ -68,7 +70,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 puppetcam = ["themes/*.toml", "pngtubers/*/*.png", "pngtubers/*/avatar.toml",
-             "pngtubers/*/states/*/*.png"]
+             "pngtubers/*/states/*/*.png", "web/*"]
 
 [tool.ruff]
 line-length = 110

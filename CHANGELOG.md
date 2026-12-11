@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **The puppetcam window:** a control panel with a live preview, an avatar gallery with
+  thumbnails, expressions, stream options, camera and microphone settings (with a live level meter
+  for the mouth threshold), and app settings. Opens on first launch, from **Open puppetcam…** in
+  the icon's menu, or with `puppetcam app`; launching puppetcam again while it runs opens it too.
+  Served on `127.0.0.1` only, with a random key and a Host check.
+- **Website** at https://cesaredavidepace.github.io/puppetcam/, with the 3D avatar following
+  your mouse (the same model, ported to three.js) and Mochi talking with your microphone, in the
+  page only. Published from `site/` by GitHub Actions.
+- **Support on Ko-fi:** links in the README, the website, the window and the tray menu, and a
+  Sponsor button on GitHub.
+
 ## 0.3.0
 
 **PNGtuber mode: a lightweight avatar for streams too.**
