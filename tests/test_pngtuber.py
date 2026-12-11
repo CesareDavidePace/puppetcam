@@ -304,3 +304,46 @@ def test_settings_and_cli_for_streams(tmp_path, monkeypatch):
     assert merged.avatar == str(folder.resolve()) and not merged.webcam and merged.browser_source
     a = build_parser().parse_args(["run", "--avatar", "mochi"])
     assert settings_with_args(Settings(), a).avatar == "mochi"
+
+
+# -------------------------------------------------------------- microphone
+def _meter_run(signal: np.ndarray) -> np.ndarray:
+    from puppetcam.audio import VoiceMeter
+
+    meter = VoiceMeter(floor_db=-40.0)
+    return np.array([meter.feed(signal[i:i + 320]) for i in range(0, len(signal) - 319, 320)])
+
+
+def test_voice_opens_the_mouth_key_clicks_dont():
+    sr, rng = 16000, np.random.default_rng(0)
+    t = np.arange(2 * sr) / sr
+    noise = rng.normal(0, 1e-3, len(t))  # -60 dB room
+    voice = sum(np.sin(2 * np.pi * 140 * k * t) / k for k in range(1, 15))
+    voice *= np.clip(np.sin(2 * np.pi * 4 * t), 0, 1) ** 0.7  # four syllables a second
+    voice *= 0.1 / np.sqrt(np.mean(voice**2))  # -20 dB
+    typing = noise.copy()
+    for start in np.arange(0.05, 2.0, 0.1):  # loud clicks, ten a second
+        i, n = int(start * sr), int(0.02 * sr)
+        click = rng.normal(0, 1, n) * np.exp(-np.arange(n) / (0.005 * sr))
+        typing[i:i + n] += click * 0.3
+    assert _meter_run(voice + noise).mean() > 0.3
+    assert _meter_run(typing).max() == 0.0
+    assert _meter_run(noise).max() == 0.0
+
+
+def test_mic_level_feeds_its_meter(monkeypatch):
+    import sounddevice
+
+    from puppetcam.audio import MicLevel
+
+    class FakeStream:
+        def __init__(self, callback, **kwargs):
+            self.callback = callback
+
+    monkeypatch.setattr(sounddevice, "InputStream", FakeStream)
+    mic = MicLevel(floor_db=-40.0)
+    t = np.arange(320) / 16000
+    block = (0.1 * np.sin(2 * np.pi * 300 * t)).astype(np.float32)[:, None]
+    for _ in range(10):
+        mic._stream.callback(block, 320, None, None)
+    assert mic.mouth() > 0.3

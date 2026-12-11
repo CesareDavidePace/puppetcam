@@ -49,7 +49,7 @@ class RunConfig:
     preview: bool = True
     mic: bool = True
     mic_device: str = ""
-    mic_threshold_db: float = -48.0
+    mic_threshold_db: float = -42.0
     browser_source: bool = False
     browser_port: int = 8765
     hotkeys: bool = True

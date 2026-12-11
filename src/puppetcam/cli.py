@@ -35,7 +35,7 @@ def _add_run_args(p: argparse.ArgumentParser) -> None:
     g.add_argument("--mic", action=BOOL, help="lip-sync from the microphone when away (default on)")
     g.add_argument("--mic-device", help="microphone name or number (see: puppetcam mics)")
     g.add_argument("--mic-threshold-db", type=float,
-                   help="quieter sounds keep the mouth closed (default -48; -40 for noisy rooms)")
+                   help="quieter sounds keep the mouth closed (default -42; -36 for noisy rooms)")
 
     g = p.add_argument_group("output")
     g.add_argument("--size", type=_size_str, help="output size, e.g. 1280x720 (default 960x540)")

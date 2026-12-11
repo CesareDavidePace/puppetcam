@@ -253,9 +253,10 @@ global hotkeys need permission: System Settings → Privacy & Security → **Acc
 `pipx install "puppetcam[hotkeys]"` (it compiles `evdev`: install `build-essential` and
 `python3-dev` first). `--no-hotkeys` turns them off.
 
-**Microphone:** `puppetcam mics` lists them; pick one with `--mic-device 3`. If background noise
-opens the mouth, raise the threshold: `--mic-threshold-db -40` (default -48). The preview window
-shows the live level.
+**Microphone:** `puppetcam mics` lists them; pick one with `--mic-device 3`. Only the voice band
+counts, and a sound must last a moment before the mouth opens, so typing and clicks don't make the
+avatar talk. If background noise still opens the mouth, raise the threshold:
+`--mic-threshold-db -36` (default -42). The preview window shows the live level.
 
 ## Something doesn't work?
 

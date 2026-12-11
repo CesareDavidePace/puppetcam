@@ -31,7 +31,7 @@ class Settings:
     gpu: bool = False
     mic: bool = True
     mic_device: str = ""
-    mic_threshold_db: float = -48.0
+    mic_threshold_db: float = -42.0
     browser_source: bool = False
     browser_port: int = 8765
     hotkeys: bool = True
@@ -59,7 +59,7 @@ COMMENTS = {
     "gpu": "try GPU tracking, falls back to CPU",
     "mic": "lip-sync from the microphone while you're away (or always, without the webcam)",
     "mic_device": 'microphone name or number (puppetcam mics); "" = the system default',
-    "mic_threshold_db": "sounds quieter than this keep the mouth closed; raise it (-40) if noise opens it",
+    "mic_threshold_db": "sounds quieter than this keep the mouth closed; raise it (-36) if noise opens it",
     "browser_source": "serve a transparent avatar for OBS's Browser Source (streams)",
     "browser_port": "port of the OBS browser source: http://127.0.0.1:PORT/",
     "hotkeys": "global hotkeys for expressions (PNG avatars that define them)",

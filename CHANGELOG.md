@@ -24,6 +24,9 @@
   tray's **Expression** menu, or `1`-`9` in the preview window. `--no-hotkeys` turns them off.
 - **Microphone options:** `puppetcam mics` lists microphones; `--mic-device` picks one and
   `--mic-threshold-db` ignores background noise. The preview window shows the live level.
+- **Typing no longer opens the mouth:** the microphone level counts only the voice band, and a
+  sound must last 60 ms before the mouth opens (a key click is over in 10-30 ms). The default
+  threshold goes from -48 to -42 dB: the mouth opened all the way too easily.
 - Tray: new **Avatar** and **Expression** menus, **Use the webcam** and **OBS browser source**.
 - `puppetcam doctor` checks the avatar, skips the camera checks without the webcam (the microphone
   becomes required) and checks the browser source port.
