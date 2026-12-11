@@ -1,0 +1,38 @@
+# Mochi: the example PNG avatar of puppetcam. Drawn by packaging/make_pngtuber.py (MIT).
+# Copy the folder to start your own: every picture is a layer you can repaint.
+
+name = "Mochi"
+size = 0.95
+pivot = [0.5, 0.72]   # the head tilts around the neck
+
+[[layers]]
+image = "body.png"
+follow = "body"
+
+[[layers]]
+image = "head.png"
+
+[[layers]]
+image = "eyes.png"
+blink = "eyes_closed.png"
+depth = 1.4
+
+[[layers]]
+image = "mouth.png"
+talk_half = "mouth_half.png"
+talk = "mouth_open.png"
+depth = 1.4
+
+[motion]
+turn = 0.06
+bounce = 0.05
+
+[background]
+top = "#2B3A55"
+bottom = "#5B7FA6"
+
+[states.happy]
+key = "ctrl+alt+1"
+
+[states.angry]
+key = "ctrl+alt+2"

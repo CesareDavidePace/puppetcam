@@ -26,9 +26,10 @@ VERSION = puppetcam.__version__
 SIGN_IDENTITY = os.environ.get("MACOS_SIGN_IDENTITY") or None
 ENTITLEMENTS = str(ROOT / "packaging" / "macos" / "entitlements.plist")
 
-datas = collect_data_files("puppetcam")  # themes/*.toml and models/face_landmarker.task
+datas = collect_data_files("puppetcam")  # themes, PNG avatars and models/face_landmarker.task
 binaries = []
 hiddenimports = collect_submodules("puppetcam") + ["pystray._win32", "pystray._darwin"]
+hiddenimports += collect_submodules("pynput")  # picks its keyboard backend at runtime
 for pkg in ("mediapipe", "pyvirtualcam"):  # sounddevice: PyInstaller has a hook
     d, b, h = collect_all(pkg)
     datas += d
@@ -77,6 +78,7 @@ if sys.platform == "darwin":
             "NSCameraUsageDescription":
                 "Puppetcam tracks your face to animate the avatar. Frames never leave your Mac.",
             "NSMicrophoneUsageDescription":
-                "When you step away, the avatar's mouth follows your voice. Audio is never stored.",
+                "The avatar's mouth follows your voice when you step away, or when the webcam is "
+                "off. Audio is never stored.",
         },
     )

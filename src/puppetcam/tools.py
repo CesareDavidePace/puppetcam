@@ -15,7 +15,7 @@ from .avatars.base import load_avatar
 from .filters import OneEuroFilter
 from .idle import IdleAnimator
 from .params import AvatarParams
-from .themes import load_theme
+from .themes import load_theme, parse_background
 
 
 def scripted_params(t: float, idle: IdleAnimator) -> AvatarParams:
@@ -42,8 +42,9 @@ def scripted_params(t: float, idle: IdleAnimator) -> AvatarParams:
 
 def render_demo(out: Path, width: int = 640, height: int = 360, fps: int = 30,
                 seconds: float = 10.0, avatar: str | None = None,
-                theme: str | None = None) -> list[np.ndarray]:
-    av = load_avatar(avatar, width, height, badge=True, theme=load_theme(theme))
+                theme: str | None = None, background: str = "") -> list[np.ndarray]:
+    av = load_avatar(avatar, width, height, badge=True, theme=load_theme(theme),
+                     background=parse_background(background))
     idle, filt = IdleAnimator(seed=7), OneEuroFilter()
     frames = []
     for i in range(int(seconds * fps)):
@@ -107,7 +108,7 @@ def bench_render(sizes: list[tuple[int, int]], frames: int = 300, avatar: str | 
             ms.append((time.perf_counter() - t0) * 1000.0)
         if w == sizes[0][0] and h == sizes[0][1] and getattr(av, "renderer", ""):
             lines.append(f"opengl  {av.renderer}")
-        name = avatar or th.avatar
+        name = Path(avatar).name if avatar else th.avatar
         lines.append(f"render  {name:<13} {w}x{h:<5} {_summary(ms[10:])}")
         if hasattr(av, "close"):
             av.close()

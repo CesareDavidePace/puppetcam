@@ -18,7 +18,7 @@ import numpy as np
 
 from ..params import AvatarParams
 from ..themes import Theme
-from .base import Avatar
+from .base import BGR, Avatar, solid
 
 SHIFT = 4  # sub-pixel bits for cv2 drawing
 ONE = 1 << SHIFT
@@ -36,6 +36,7 @@ def _superellipse(n: int, p: float) -> np.ndarray:
 
 class SproutAvatar(Avatar):
     name = "sprout"
+    supports_alpha = True
 
     def __init__(self, width: int, height: int, badge: bool = True, theme: Theme | None = None) -> None:
         super().__init__(width, height, badge, theme)
@@ -51,6 +52,7 @@ class SproutAvatar(Avatar):
         self._hat, self._band = self._make_hat()
         self._bg = self._make_background()
         self._out = np.empty_like(self._bg)
+        self._black = self._white = None  # backgrounds for render_rgba, made on first use
         self._leaf_world = 0.0  # spring state, radians
         self._leaf_vel = 0.0
 
@@ -120,6 +122,34 @@ class SproutAvatar(Avatar):
             self._leaf_vel += acc * h
             self._leaf_world += self._leaf_vel * h
         return float(np.clip(self._leaf_world - head_angle, -0.9, 0.9))
+
+    # ------------------------------------------------------- background, alpha
+    def backdrop(self) -> np.ndarray:
+        return self._bg
+
+    def set_background(self, color: BGR) -> None:
+        self._bg = solid(self.width, self.height, color)
+
+    def render_rgba(self, p: AvatarParams, dt: float) -> np.ndarray:
+        """Draw on black, then on white: what changed is how transparent each pixel is.
+
+        On black, a pixel is color * alpha (already premultiplied); on white it gets
+        255 * (1 - alpha) more. Exact for the anti-aliased edges too, and twice a
+        sub-millisecond render is still cheap (about 1 ms in all at 960x540)."""
+        if self._black is None:
+            self._black = solid(self.width, self.height, (0, 0, 0))
+            self._white = solid(self.width, self.height, (255, 255, 255))
+        bg = self._bg
+        try:
+            self._bg = self._black
+            on_black = self.render(p, dt).copy()
+            self._bg = self._white
+            on_white = self.render(p, 0.0)  # dt=0: the leaf spring moved once already
+        finally:
+            self._bg = bg
+        b, g, r = cv2.split(cv2.subtract(on_white, on_black))  # saturating, in OpenCV: fast
+        alpha = cv2.bitwise_not(cv2.max(cv2.max(b, g), r))
+        return cv2.merge([*cv2.split(on_black), alpha])
 
     # --------------------------------------------------------------- render
     def render(self, p: AvatarParams, dt: float) -> np.ndarray:
@@ -270,7 +300,9 @@ class SproutAvatar(Avatar):
 
 
 def draw_badge(img: np.ndarray) -> None:
-    """The 'AVATAR' label in the bottom-left corner, so people know it's not a real camera."""
+    """The 'AVATAR' label in the bottom-left corner, so people know it's not a real camera.
+
+    Works on BGR frames and on premultiplied BGRA ones (opaque label)."""
     scale = img.shape[0] / 720.0
     text = "AVATAR"
     font = cv2.FONT_HERSHEY_SIMPLEX
@@ -279,5 +311,21 @@ def draw_badge(img: np.ndarray) -> None:
     pad = round(10 * scale)
     x0, y1 = round(18 * scale), img.shape[0] - round(18 * scale)
     x1, y0 = x0 + tw + 2 * pad, y1 - tht - 2 * pad
+    if img.shape[2] == 4:  # OpenCV's anti-aliasing doesn't fill the alpha channel: do it apart
+        y0c, x0c = max(y0 - 2, 0), max(x0 - 2, 0)
+        region = img[y0c : y1 + 3, x0c : x1 + 3]
+        color = np.ascontiguousarray(region[..., :3])
+        mask = np.zeros(color.shape[:2], np.uint8)
+        _badge_shapes(color, (x0 - x0c, y0 - y0c, x1 - x0c, y1 - y0c), text, font, fs, th, pad)
+        cv2.rectangle(mask, (x0 - x0c, y0 - y0c), (x1 - x0c, y1 - y0c), 255, -1, cv2.LINE_AA)
+        region[..., :3] = color
+        region[..., 3] = np.maximum(region[..., 3], mask)
+        return
+    _badge_shapes(img, (x0, y0, x1, y1), text, font, fs, th, pad)
+
+
+def _badge_shapes(img: np.ndarray, box: tuple[int, int, int, int], text: str, font: int,
+                  fs: float, th: int, pad: int) -> None:
+    x0, y0, x1, y1 = box
     cv2.rectangle(img, (x0, y0), (x1, y1), (40, 30, 25), -1, cv2.LINE_AA)
     cv2.putText(img, text, (x0 + pad, y1 - pad), font, fs, (235, 235, 235), th, cv2.LINE_AA)

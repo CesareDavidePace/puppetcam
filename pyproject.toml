@@ -5,11 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "puppetcam"
 dynamic = ["version"]  # from puppetcam.__version__, the only place to bump it
-description = "An animated avatar for your video calls. Runs 100% locally on CPU, no training, no cloud."
+description = "A lightweight animated avatar for video calls and streams: webcam or PNGtuber style, 100% local on CPU."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"  # tomllib; high-res time.sleep on Windows
-keywords = ["avatar", "webcam", "virtual camera", "face tracking", "mediapipe", "video calls"]
+keywords = ["avatar", "webcam", "virtual camera", "face tracking", "mediapipe", "video calls",
+            "pngtuber", "vtuber", "obs", "streaming"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: MacOS X",
@@ -35,10 +36,14 @@ dependencies = [
     "appnope>=0.1.3; sys_platform == 'darwin'",
     # Menu bar / tray app (brings Pillow; on Linux also python-xlib, all pure Python).
     "pystray>=0.19.5",
+    # Global hotkeys for expressions (pure Python; uses pyobjc like pystray). On Linux it
+    # needs evdev, which compiles from source: there it's the [hotkeys] extra.
+    "pynput>=1.7.6; sys_platform != 'linux'",
 ]
 
 [project.optional-dependencies]
 3d = ["moderngl>=5.8"]  # experimental 3D avatars: sprout3d, sprout3d-soft
+hotkeys = ["pynput>=1.7.6"]  # Linux: global hotkeys (needs a compiler for evdev)
 tray = []  # kept so `pip install "puppetcam[tray]"` from older docs still works
 dev = ["pytest>=7", "ruff>=0.5", "imageio>=2.30"]
 
@@ -62,7 +67,8 @@ version = { attr = "puppetcam.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-puppetcam = ["themes/*.toml"]
+puppetcam = ["themes/*.toml", "pngtubers/*/*.png", "pngtubers/*/avatar.toml",
+             "pngtubers/*/states/*/*.png"]
 
 [tool.ruff]
 line-length = 110

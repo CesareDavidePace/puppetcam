@@ -78,8 +78,11 @@ class Engine:
         self.state = EngineState(presence, self.calibrator.done, smoothed)
         return smoothed
 
-    def step(self, obs: FaceObservation | None, t: float) -> np.ndarray:
+    def step(self, obs: FaceObservation | None, t: float, rgba: bool = False) -> np.ndarray:
+        """The next frame: BGR, or with ``rgba`` premultiplied BGRA without the background."""
         params = self.update(obs, t)
         dt = 0.0 if self._last_t is None else t - self._last_t
         self._last_t = t
+        if rgba:
+            return self.avatar.render_rgba(params, dt)
         return self.avatar.render(params, dt)

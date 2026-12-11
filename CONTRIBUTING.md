@@ -36,7 +36,10 @@ src/puppetcam/
   settings.py    the saved settings file (settings.toml) shared by the CLI and the tray
   tray.py        menu bar / tray app (pystray)
   autostart.py   start at login: LaunchAgent, HKCU Run key, XDG autostart
-  avatars/       Avatar base class, registry, default "sprout" avatar
+  avatars/       Avatar base class, registry, "sprout" (2D), "sprout3d" (OpenGL), png.py (PNG avatars)
+  pngtubers/     PNG avatars that ship with puppetcam (mochi, drawn by packaging/make_pngtuber.py)
+  hotkeys.py     global hotkeys for expressions (pynput), physical-key matching
+  browser_source.py  local HTTP page for OBS's Browser Source: transparent PNG frames
   tools.py       benchmark and demo rendering
 ```
 
@@ -49,8 +52,18 @@ src/puppetcam/
 3. Stay cheap: aim for under 5 ms at 1280x720 (`puppetcam bench --avatar yourname`).
 4. Keep the `badge` behaviour: draw a visible "AVATAR" label when `self.badge` is true.
 5. Use original designs only. No characters, logos or likenesses you don't own.
-6. Ship it in this repo under `avatars/` (add it to `BUILTIN`) or as your own package via
+6. Optional: `supports_alpha = True` with `render_rgba` (premultiplied BGRA, no background) for the
+   OBS browser source, `backdrop`/`set_background` for chroma keys, and `states`/`set_state` for
+   expressions. The base class has working defaults for all of them.
+7. Ship it in this repo under `avatars/` (add it to `BUILTIN`) or as your own package via
    the `puppetcam.avatars` entry point.
+
+## Sharing a PNG avatar
+
+A PNG avatar needs no code (see [docs/png-avatars.md](docs/png-avatars.md)). To ship one with
+puppetcam, add its folder to `src/puppetcam/pngtubers/`, check it with `puppetcam avatars --check`,
+keep it small (a few hundred KB), and say in the PR that you drew it and license it under MIT.
+The same rule as above: original characters only.
 
 ## Sharing a theme
 

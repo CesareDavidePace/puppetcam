@@ -19,8 +19,10 @@ from pathlib import Path
 @dataclass(frozen=True)
 class Settings:
     camera: int = 0
+    webcam: bool = True
     theme: str = "sprout"
     avatar: str = ""  # empty = the avatar the theme was made for
+    background: str = ""  # empty = the avatar's own
     sensitivity: float = 1.5
     badge: bool = True
     size: str = "960x540"
@@ -28,6 +30,11 @@ class Settings:
     track_fps: float = 30.0
     gpu: bool = False
     mic: bool = True
+    mic_device: str = ""
+    mic_threshold_db: float = -48.0
+    browser_source: bool = False
+    browser_port: int = 8765
+    hotkeys: bool = True
     invert_yaw: bool = False
     invert_pitch: bool = False
     invert_roll: bool = False
@@ -40,15 +47,22 @@ class Settings:
 
 COMMENTS = {
     "camera": "webcam index: 0 is the first camera, 1 the second...",
+    "webcam": "false = no webcam: the microphone moves the mouth, the avatar blinks and sways on its own",
     "theme": "built-in theme name (puppetcam themes) or path to a .toml file",
-    "avatar": 'avatar name (puppetcam avatars); "" = the one the theme was made for',
+    "avatar": 'avatar name (puppetcam avatars), or the folder of a PNG avatar; "" = the theme\'s',
+    "background": '"" = the avatar\'s own, or one color for a chroma key: "green", "magenta", "#RRGGBB"',
     "sensitivity": "above 1 exaggerates small movements, 1 = linear",
     "badge": "show the AVATAR label, so people know they're looking at an avatar",
     "size": "output resolution",
     "fps": "output frame rate",
     "track_fps": "tracking rate; 15 is about half the CPU and still smooth",
     "gpu": "try GPU tracking, falls back to CPU",
-    "mic": "lip-sync from the microphone while you're away",
+    "mic": "lip-sync from the microphone while you're away (or always, without the webcam)",
+    "mic_device": 'microphone name or number (puppetcam mics); "" = the system default',
+    "mic_threshold_db": "sounds quieter than this keep the mouth closed; raise it (-40) if noise opens it",
+    "browser_source": "serve a transparent avatar for OBS's Browser Source (streams)",
+    "browser_port": "port of the OBS browser source: http://127.0.0.1:PORT/",
+    "hotkeys": "global hotkeys for expressions (PNG avatars that define them)",
     "invert_yaw": "set if the avatar turns the wrong way",
     "invert_pitch": "set if the avatar nods the wrong way",
     "invert_roll": "set if the avatar tilts the wrong way",
@@ -109,6 +123,16 @@ def settings_from_dict(data: dict) -> Settings:
     parse_size(s.size)
     if s.sensitivity <= 0:
         raise ValueError(f"sensitivity: must be above 0, got {s.sensitivity}")
+    if not -90.0 <= s.mic_threshold_db <= 0.0:
+        raise ValueError(f"mic_threshold_db: between -90 and 0, got {s.mic_threshold_db}")
+    if not 1 <= s.browser_port <= 65535:
+        raise ValueError(f"browser_port: between 1 and 65535, got {s.browser_port}")
+    from .themes import parse_background
+
+    try:
+        parse_background(s.background)
+    except ValueError as exc:
+        raise ValueError(f"background: {exc}") from None
     return s
 
 

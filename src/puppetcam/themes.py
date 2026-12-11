@@ -90,6 +90,22 @@ def parse_color(value: str | list[int], key: str = "color") -> BGR:
     return b, g, r
 
 
+NAMED_BACKGROUNDS = {"green": "#00FF00", "magenta": "#FF00FF", "blue": "#0000FF",
+                     "black": "#000000", "white": "#FFFFFF"}
+
+
+def parse_background(value: str | None) -> BGR | None:
+    """The ``background`` setting: "" = the avatar's own, a color name or "#RRGGBB"."""
+    if not value:
+        return None
+    value = value.strip()
+    try:
+        return parse_color(NAMED_BACKGROUNDS.get(value.lower(), value), "background")
+    except ValueError:
+        names = ", ".join(NAMED_BACKGROUNDS)
+        raise ValueError(f"expected {names} or '#RRGGBB', got {value!r}") from None
+
+
 def _scale(c: BGR, k: float) -> BGR:
     return tuple(int(min(max(v * k, 0), 255)) for v in c)  # type: ignore[return-value]
 

@@ -60,7 +60,7 @@ class Pacer:
 
 
 class PreviewWindow:
-    TITLE = "puppetcam  [q] quit  [c] recalibrate  [a] away  [b] badge"
+    TITLE = "puppetcam  [q] quit  [c] recalibrate  [a] away  [b] badge  [0-9] expression"
 
     def __init__(self, scale: float = 0.75) -> None:
         from .platform_tweaks import fix_qt_fonts

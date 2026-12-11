@@ -194,6 +194,17 @@ class TrayApp:
         if self.session is not None:
             self.session.set_badge(badge)
 
+    def toggle(self, setting: str) -> None:
+        """Flip a on/off setting that needs a new session (webcam, browser source)."""
+        self.change(restart=True, **{setting: not getattr(self.settings, setting)})
+
+    def set_avatar(self, avatar: str) -> None:
+        self.change(avatar=avatar, restart=True)
+
+    def set_state(self, state: str | None) -> None:
+        if self.session is not None:
+            self.session.set_state(state)
+
     def toggle_away(self) -> None:
         if self.session is not None:
             self.session.set_away(not self.session.engine.force_away)
@@ -249,6 +260,57 @@ class TrayApp:
         self.icon.title = f"puppetcam: {self.status()}"
         self.icon.update_menu()
 
+    def _avatar_items(self):
+        from pystray import MenuItem as Item
+
+        from .avatars.base import PNG_TARGET, available_avatars
+
+        def pick(name):
+            return lambda icon, item: self.set_avatar(name)
+
+        def is_current(name):
+            return lambda item: self.settings.avatar == name
+
+        items = [Item("Sprout (with the theme below)", pick(""), checked=is_current(""), radio=True)]
+        targets = available_avatars()
+        for name in sorted(n for n, t in targets.items() if t.startswith(PNG_TARGET)):
+            items.append(Item(f"{name.capitalize()} (PNG)", pick(name), checked=is_current(name), radio=True))
+        try:
+            import moderngl  # noqa: F401 - the 3D avatars need it
+
+            for name in ("sprout3d", "sprout3d-soft"):
+                items.append(Item(f"{name} (3D, experimental)", pick(name), checked=is_current(name),
+                                  radio=True))
+        except ImportError:
+            pass
+        if self.settings.avatar and self.settings.avatar not in targets:  # a folder of your own
+            label = f"Custom: {Path(self.settings.avatar).name}"
+            items.append(Item(label, pick(self.settings.avatar), checked=lambda item: True, radio=True))
+        return items
+
+    def _state_items(self):
+        from pystray import MenuItem as Item
+
+        avatar = self.session.avatar if self.session is not None else None
+        if avatar is None or not avatar.states:
+            return [Item("None for this avatar", None, enabled=False)]
+        keys = avatar.state_keys()
+
+        def pick(name):
+            return lambda icon, item: self.set_state(name)
+
+        def is_current(name):
+            return lambda item: self.session is not None and self.session.avatar.state == name
+
+        items = [Item("Normal", pick(None), checked=is_current(None), radio=True)]
+        for name in avatar.states:
+            label = name.capitalize() + (f"   {keys[name]}" if name in keys else "")
+            items.append(Item(label, pick(name), checked=is_current(name), radio=True))
+        return items
+
+    def browser_url(self) -> str:
+        return f"http://127.0.0.1:{self.settings.browser_port}/"
+
     def _theme_items(self):
         from pystray import MenuItem as Item
 
@@ -299,9 +361,19 @@ class TrayApp:
                  checked=lambda item: bool(self.session and self.session.engine.force_away),
                  enabled=lambda item: self.running),
             Menu.SEPARATOR,
+            Item("Avatar", Menu(lambda: self._avatar_items())),
+            Item("Expression", Menu(lambda: self._state_items()), enabled=lambda item: self.running),
             Item("Theme", Menu(lambda: self._theme_items())),
             Item("Sensitivity", Menu(*(sensitivity(v) for v in SENSITIVITY_CHOICES))),
             Item("Camera", Menu(*(camera(i) for i in CAMERAS))),
+            Item("Use the webcam (off: the microphone moves the mouth)",
+                 lambda icon, item: self.toggle("webcam"), checked=lambda item: self.settings.webcam),
+            Item("OBS browser source (transparent, for streams)",
+                 lambda icon, item: self.toggle("browser_source"),
+                 checked=lambda item: self.settings.browser_source),
+            Item(lambda item: f"Open {self.browser_url()}",
+                 lambda icon, item: webbrowser.open(self.browser_url()),
+                 visible=lambda item: self.settings.browser_source),
             Item("Show AVATAR badge", lambda icon, item: self.set_badge(not self.settings.badge),
                  checked=lambda item: self.settings.badge),
             Menu.SEPARATOR,

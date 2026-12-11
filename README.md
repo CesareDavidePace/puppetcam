@@ -1,15 +1,26 @@
 # puppetcam
 
-**An animated avatar for your video calls. Runs 100% locally, on CPU, with no training and no cloud.**
+**A lightweight animated avatar for video calls and streams. Runs 100% locally, on CPU, with no
+training and no cloud.**
 
 Camera off in a meeting feels like a black hole; camera on isn't always an option.
 puppetcam turns your webcam into a cartoon that moves like you: head, eyes, brows,
 mouth. Zoom, Meet, Teams and anything else just see a normal webcam.
 
-![demo](docs/demo.gif)
+Streaming? Use it **PNGtuber style**: draw your character in a few PNG pictures, let your
+microphone move the mouth (no webcam needed), switch expressions with hotkeys, and put it on
+your stream with a transparent background.
 
-- **Works everywhere:** shows up as a virtual camera, not a plugin for one app.
-- **Light:** a few milliseconds of rendering per frame, no GPU needed.
+| In a call: your webcam drives it | On a stream: your voice drives it |
+| --- | --- |
+| ![demo](docs/demo.gif) | ![PNGtuber demo](docs/pngtuber.gif) |
+
+- **Works everywhere:** shows up as a virtual camera, not a plugin for one app; on a stream,
+  as an OBS Browser Source with a transparent background.
+- **Light:** a few milliseconds of rendering per frame, no GPU needed. Without the webcam it
+  doesn't even load the face tracker.
+- **Draw your own:** a PNG avatar is a folder of pictures, from two (mouth closed and open)
+  to layers that turn with your head. No code.
 - **Private:** frames and audio are processed in memory and never leave your machine.
   The only network access is a one-time download of the face model (a few MB).
 - **Away mode:** step away and the avatar keeps blinking, breathing and lip-syncing
@@ -21,8 +32,10 @@ mouth. Zoom, Meet, Teams and anything else just see a normal webcam.
 
 > Status: alpha. Expect rough edges, and please open issues.
 >
-> This README describes **puppetcam 0.2.1**, including installers, the menu bar / tray app,
-> saved settings and `puppetcam setup` on Linux. If you're using 0.1.1, upgrade to use these features.
+> This README describes **puppetcam 0.2.1** plus what's coming in the next release:
+> PNG avatars, the no-webcam mode, the OBS browser source, chroma backgrounds and expression
+> hotkeys (marked *next release*). To try them now:
+> `pip install "git+https://github.com/cesaredavidepace/puppetcam"`.
 
 ## Quick start
 
@@ -75,7 +88,8 @@ meeting app pick **"OBS Virtual Camera"** (or "puppetcam" on Linux) as the camer
 > You don't need OBS open: puppetcam sends its frames into the OBS Virtual Camera itself.
 > If you start the Virtual Camera from OBS, you'll see OBS's (empty) scene instead of the avatar.
 
-Preview window keys: `q` quit · `c` recalibrate · `a` toggle away mode · `b` toggle the AVATAR badge.
+Preview window keys: `q` quit · `c` recalibrate · `a` toggle away mode · `b` toggle the AVATAR badge ·
+`1`-`9` expressions, `0` back to normal (PNG avatars that have them).
 
 ### The menu bar / tray icon
 
@@ -83,7 +97,9 @@ The installed app, or `puppetcam tray`, puts the avatar's face in the macOS menu
 Windows tray (grey when the camera is off). From its menu:
 
 - **Avatar camera** on/off, **Recalibrate**, **Away mode**
-- **Theme**, **Sensitivity**, **Camera**, **Show AVATAR badge**
+- **Avatar** (Sprout, PNG avatars, 3D), **Expression**, **Theme**, **Sensitivity**, **Camera**,
+  **Show AVATAR badge**
+- **Use the webcam** (off: the microphone moves the mouth), **OBS browser source**
 - **Start at login**, **Open settings file**, **Open log** (attach it to bug reports)
 
 If something fails (no virtual camera, webcam busy) the first line of the menu says so;
@@ -205,6 +221,42 @@ already ship a signed one), writes `/etc/modules-load.d/puppetcam.conf` and
   only lists the virtual camera once frames are flowing into it.
 - `--gpu` works only with MediaPipe wheels built with GPU support; otherwise it falls back to CPU.
 
+## Streaming: PNGtuber mode
+
+*Next release.* A PNGtuber is a drawn avatar that talks when you talk. puppetcam does that
+with very little CPU, so it leaves room for the game and OBS on a modest PC.
+
+```bash
+puppetcam --avatar mochi --no-webcam --browser-source --no-vcam --save
+```
+
+- `--avatar mochi`: the example PNG avatar ([draw your own](#draw-your-own-avatar-png)).
+- `--no-webcam`: no camera and no face tracking. Your microphone moves the mouth; the avatar
+  blinks, breathes and sways on its own. Leave the webcam on if you want it to follow your head.
+- `--browser-source`: serves the avatar with a **transparent background** at
+  `http://127.0.0.1:8765/` (this computer only).
+- `--no-vcam`: no virtual camera needed for a stream. Keep it if you also want it in calls.
+- `--save`: next time, just `puppetcam` (or the tray app) starts like this.
+
+**In OBS:** Sources → **+** → **Browser**, URL `http://127.0.0.1:8765/`, width 960 and height 540
+(your `--size`). Resize and place it like any source. puppetcam only does the extra transparency
+work while OBS shows the source.
+
+**No browser source?** Any app that takes a webcam can still use a chroma key: run with
+`--background green` and add OBS's **Chroma Key** filter to the camera source.
+
+**Expressions:** PNG avatars can have expressions (Mochi has *happy* and *angry*). Switch them
+with global hotkeys that work while the game has the focus (Mochi: `ctrl+alt+1`, `ctrl+alt+2`;
+press again to go back), from the tray menu, or with `1`-`9` in the preview window. On macOS,
+global hotkeys need permission: System Settings → Privacy & Security → **Accessibility** (and
+**Input Monitoring**), add your terminal or Puppetcam. On Linux they need an X11 session and
+`pipx install "puppetcam[hotkeys]"` (it compiles `evdev`: install `build-essential` and
+`python3-dev` first). `--no-hotkeys` turns them off.
+
+**Microphone:** `puppetcam mics` lists them; pick one with `--mic-device 3`. If background noise
+opens the mouth, raise the threshold: `--mic-threshold-db -40` (default -48). The preview window
+shows the live level.
+
 ## Something doesn't work?
 
 Run `puppetcam doctor` and paste its output into a
@@ -230,9 +282,42 @@ puppetcam --invert-pitch           # if looking up makes the avatar look down
 puppetcam --invert-roll            # if head tilt is reversed
 puppetcam --swap-eyes              # if it winks with the wrong eye
 puppetcam --sensitivity 2          # exaggerate small movements more (default 1.5, 1 = linear)
+puppetcam --no-webcam              # the microphone moves the mouth, no face tracking
+puppetcam --avatar mochi           # a PNG avatar, by name or folder path
+puppetcam --background green       # one color behind the avatar, for a chroma key
+puppetcam --browser-source         # transparent avatar for OBS (http://127.0.0.1:8765/)
+puppetcam --mic-device 3           # pick a microphone (see: puppetcam mics)
 puppetcam bench --video 0          # measure tracking and render cost on your machine
 puppetcam demo demo.mp4            # render a scripted clip, no webcam needed
 ```
+
+## Draw your own avatar (PNG)
+
+*Next release.* No code: a folder of pictures. The quickest way to start:
+
+```bash
+puppetcam avatars --new my-avatar      # a working avatar to paint over
+puppetcam --avatar my-avatar           # try it (the folder's path)
+puppetcam avatars --check my-avatar    # after editing: says what's wrong, if anything
+```
+
+The smallest avatar is two pictures of the same size, `idle.png` (mouth closed) and `talk.png`
+(mouth open), plus optional `blink.png` and `blink_talk.png`. Many PNGtuber drawings already come
+like this.
+
+With an `avatar.toml` you can go further:
+
+- **Layers** (body, head, eyes, mouth...) instead of whole pictures. Layers that follow the head
+  turn and tilt with it, and the ones with more `depth` slide further, which looks like 3D.
+- **Expressions:** `states/happy/` holds the pictures that change for "happy" (just the eyes,
+  say), and `[states.happy] key = "ctrl+alt+1"` gives it a hotkey.
+- **Motion:** how much it turns, nods, tilts, breathes and hops when you start talking, and the
+  talking threshold.
+- **Background:** a gradient, one color or a picture, for the virtual camera.
+
+Every option is in the file `--new` writes, with comments. [Mochi](src/puppetcam/pngtubers/mochi)
+is a complete layered example with two expressions (MIT, like the code). Full reference:
+[docs/png-avatars.md](docs/png-avatars.md).
 
 ## Themes: make it yours
 
@@ -283,12 +368,16 @@ It's not a face filter: you get a cartoon avatar, not effects on your real image
 
 ```
  webcam ──► sensor thread ─────────────────────► render loop (30 fps) ──► virtual camera
-            capture 640x480                      mapping + calibration
-            MediaPipe Face Landmarker            presence: tracking / hold / away
-            (52 blendshapes + head pose)         idle animator + mic level
+            capture 640x480                      mapping + calibration    (+ OBS browser
+            MediaPipe Face Landmarker            presence: tracking /       source, with
+            (52 blendshapes + head pose)           hold / away              transparency)
+ microphone ──► loudness ──────────────────────► idle animator + mic level
                                                  One Euro smoothing
                                                  avatar.render(params)
 ```
+
+Without the webcam (`--no-webcam`) the sensor thread and MediaPipe don't run at all: the avatar
+is always "away", driven by the idle animator and your microphone.
 
 1. **Tracking:** [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
    gives 52 ARKit-style blendshape scores (jaw open, blink, smile...) and the head rotation.
@@ -300,18 +389,25 @@ It's not a face filter: you get a cartoon avatar, not effects on your real image
 4. **Smoothing:** a [One Euro filter](https://gery.casiez.net/1euro/) removes jitter without adding lag.
 5. **Rendering:** the default avatar is drawn with anti-aliased OpenCV polygons. The 3D effect
    is parallax: features slide, the far eye narrows, ears move the other way, the leaf bounces on a spring.
+   PNG avatars are pictures scaled once at startup, then moved, tilted and swapped each frame.
+6. **Transparency:** for the browser source, avatars draw without their background
+   (premultiplied alpha). The page in OBS polls for new frames as PNGs, cropped to the visible part,
+   encoded in the server's thread only while someone watches.
 
 Performance notes and measurements: [docs/optimization.md](docs/optimization.md).
 
 ## Privacy and honesty
 
 - No frames, audio or landmarks are saved or sent anywhere.
+- The OBS browser source listens on `127.0.0.1` only: other computers can't reach it.
+- Global hotkeys see your key presses system-wide, to spot their own keys. Nothing is stored or
+  sent, and with no hotkeys defined (or `--no-hotkeys`) the keyboard isn't watched at all.
 - The **AVATAR badge is on by default**. People in a call deserve to know they are looking at
   an avatar. You can hide it, but please tell them.
 
 ## 3D avatar (experimental)
 
-Sprout also comes as a real 3D model, in two looks: `sprout3d` (cartoon shading with an ink
+An extra for computers with a GPU. Sprout also comes as a real 3D model, in two looks: `sprout3d` (cartoon shading with an ink
 outline) and `sprout3d-soft` (soft light, like a vinyl toy). Same themes, same tracking.
 
 ```bash
@@ -325,7 +421,9 @@ machine with `puppetcam bench --avatar sprout sprout3d sprout3d-soft` and, if yo
 [share the numbers](https://github.com/cesaredavidepace/puppetcam/issues/new?template=bench-3d.yml).
 Beanie and headphones are 2D-only for now.
 
-## Write your own avatar
+## Write your own avatar in Python
+
+For avatars that pictures can't do (procedural drawing, 3D, physics):
 
 ```python
 from puppetcam.avatars import Avatar
@@ -367,14 +465,23 @@ What's coming next. Priorities follow your feedback: open an
       model included (no download on first run)
 - [ ] Code-signed and notarized installers, so macOS and Windows open them without warnings
 
-**v0.3 — make your own character**
+**v0.3 — PNGtuber: the lightweight avatar for calls and streams**
 
-- [ ] Draw-your-own avatar from a few PNG layers (head, eyes, mouth shapes), no code needed
-- [ ] More themes and avatars from the community
+- [x] Draw-your-own avatar from PNG pictures or layers (head, eyes, mouth shapes), no code needed
+- [x] No-webcam mode: the microphone moves the mouth, no face tracking running
+- [x] Transparent avatar for OBS (browser source), plain backgrounds for a chroma key
+- [x] Expressions with global hotkeys, the tray menu or the preview window
+- [ ] A step-by-step OBS guide with screenshots, and a video
+
+**v0.4 — streams**
+
+- [ ] A gallery of community PNG avatars, and an import for common PNGtuber layouts
+- [ ] More hotkey actions: mute the mouth, hide the avatar, away mode
 
 **Later**
 
 - [ ] Own virtual camera, so OBS is no longer required (Windows 11 and macOS)
+- [ ] 3D: VRM models, for those with a GPU (the experimental `sprout3d` is the first step)
 - [ ] Upper body: shoulders and hands from MediaPipe Pose Landmarker (lite)
 - [ ] "Your photo" avatar: animate a single photo by mesh warping, still CPU-only
 - [ ] Adaptive tracking rate (slow down when you're still, not only when away)

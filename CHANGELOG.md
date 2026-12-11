@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+**PNGtuber mode: a lightweight avatar for streams too.**
+
+- **PNG avatars, no code:** a folder with `idle.png` and `talk.png` is an avatar
+  (`puppetcam --avatar my-folder`). An `avatar.toml` adds layers that turn and tilt with your head
+  with parallax depth, blink and half-open-mouth pictures, motion settings (turn, nod, tilt,
+  breathing, a hop when you start talking) and a background. `puppetcam avatars --new FOLDER`
+  writes a working one to paint over, `puppetcam avatars --check FOLDER` validates it.
+  Reference: [docs/png-avatars.md](docs/png-avatars.md).
+- **Mochi**, an example layered PNG avatar with two expressions, ships with puppetcam
+  (`--avatar mochi`).
+- **No-webcam mode:** `--no-webcam` (setting `webcam = false`) runs without the camera and
+  without MediaPipe: the microphone moves the mouth, the avatar blinks and sways on its own.
+- **OBS browser source:** `--browser-source` serves the avatar with a transparent background at
+  `http://127.0.0.1:8765/` (localhost only). Frames are made transparent and encoded only while
+  OBS shows the source. Works with every built-in avatar, 3D included.
+- **Chroma backgrounds:** `--background green` (or `magenta`, or `#RRGGBB`) replaces the
+  avatar's background with one color, for OBS's Chroma Key filter.
+- **Expressions:** `states/NAME/` folders in a PNG avatar, switched with global hotkeys
+  (`[states.NAME] key = "ctrl+alt+1"`, matched by physical key, so option+1 works on a Mac), the
+  tray's **Expression** menu, or `1`-`9` in the preview window. `--no-hotkeys` turns them off.
+- **Microphone options:** `puppetcam mics` lists microphones; `--mic-device` picks one and
+  `--mic-threshold-db` ignores background noise. The preview window shows the live level.
+- Tray: new **Avatar** and **Expression** menus, **Use the webcam** and **OBS browser source**.
+- `puppetcam doctor` checks the avatar, skips the camera checks without the webcam (the microphone
+  becomes required) and checks the browser source port.
+- New dependency on macOS and Windows: `pynput` (global hotkeys; pure Python). On Linux it's
+  optional, `pip install "puppetcam[hotkeys]"`, because it compiles `evdev`.
 - **3D avatar (experimental):** `sprout3d` (cartoon) and `sprout3d-soft`, the default avatar as a
   real 3D model rendered with OpenGL. Same themes (colors, head shape, eyes, sprout, glasses).
   Install with `pip install "puppetcam[3d]"`, then `puppetcam --avatar sprout3d`.

@@ -62,6 +62,26 @@ class MicLevel:
         self._stream.close()
 
 
+def mic_device(setting: str) -> int | str | None:
+    """The ``mic_device`` setting for sounddevice: "" = default, "2" = index, else a name."""
+    setting = setting.strip()
+    if not setting:
+        return None
+    return int(setting) if setting.isdigit() else setting
+
+
+def list_mics() -> list[str]:
+    import sounddevice as sd
+
+    default = sd.default.device[0]  # (input, output) pair
+    lines = []
+    for i, dev in enumerate(sd.query_devices()):
+        if dev["max_input_channels"] > 0:
+            mark = "*" if i == default else " "
+            lines.append(f"{mark} {i:2}  {dev['name']}")
+    return lines
+
+
 def try_open_mic(**kwargs) -> MicLevel | None:
     try:
         return MicLevel(**kwargs).start()

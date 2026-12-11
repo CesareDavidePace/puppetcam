@@ -209,3 +209,22 @@ def test_tray_menu_builds(tray):
     assert "Avatar camera is off" in texts and "Start at login" in texts
     theme_menu = next(i for i in menu.items if i.text == "Theme").submenu
     assert any(i.checked for i in theme_menu.items)
+
+
+def test_tray_stream_options(tray, settings_file):
+    tray.start()
+    first = tray.session
+    tray.toggle("webcam")  # no webcam: a new session, driven by the microphone
+    assert tray.session is not first and not tray.session.cfg.webcam
+    assert not load_settings().webcam
+    tray.toggle("browser_source")
+    assert tray.session.cfg.browser_source and tray.browser_url() == "http://127.0.0.1:8765/"
+    tray.set_avatar("mochi")
+    assert tray.session.cfg.avatar == "mochi" and load_settings().avatar == "mochi"
+
+
+def test_tray_avatar_menu_lists_png_avatars(tray):
+    pytest.importorskip("pystray", exc_type=Exception)
+    labels = [i.text for i in tray._avatar_items()]
+    assert labels[0].startswith("Sprout") and "Mochi (PNG)" in labels
+    assert [i.text for i in tray._state_items()] == ["None for this avatar"]  # not running

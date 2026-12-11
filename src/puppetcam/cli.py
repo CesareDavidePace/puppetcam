@@ -22,6 +22,8 @@ def _size_str(s: str) -> str:
 def _add_run_args(p: argparse.ArgumentParser) -> None:
     g = p.add_argument_group("input")
     g.add_argument("--camera", type=int, help="webcam index (default 0)")
+    g.add_argument("--webcam", action=BOOL,
+                   help="--no-webcam: the microphone moves the mouth, no face tracking (PNGtuber style)")
     g.add_argument("--cam-size", type=parse_size, default=(640, 480), help="capture size, e.g. 640x480")
     g.add_argument("--track-fps", type=float, help="max tracking rate; 15 halves CPU (default 30)")
     g.add_argument("--away-track-fps", type=float, default=4.0,
@@ -31,17 +33,27 @@ def _add_run_args(p: argparse.ArgumentParser) -> None:
                    help="downscale frames to this width before tracking (e.g. 480)")
     g.add_argument("--model", type=Path, default=None, help="path to face_landmarker.task")
     g.add_argument("--mic", action=BOOL, help="lip-sync from the microphone when away (default on)")
+    g.add_argument("--mic-device", help="microphone name or number (see: puppetcam mics)")
+    g.add_argument("--mic-threshold-db", type=float,
+                   help="quieter sounds keep the mouth closed (default -48; -40 for noisy rooms)")
 
     g = p.add_argument_group("output")
     g.add_argument("--size", type=_size_str, help="output size, e.g. 1280x720 (default 960x540)")
     g.add_argument("--fps", type=int, help="output frame rate (default 30)")
     g.add_argument("--theme", help="theme name or .toml file (see: puppetcam themes)")
-    g.add_argument("--avatar", help="avatar name (see: puppetcam avatars)")
+    g.add_argument("--avatar", help="avatar name (see: puppetcam avatars) or a PNG avatar folder")
+    g.add_argument("--background",
+                   help='one color instead of the avatar\'s background, for a chroma key: green, '
+                        'magenta or "#RRGGBB" ("" = the avatar\'s own)')
     g.add_argument("--badge", action=BOOL, help="show the 'AVATAR' label (default on)")
     g.add_argument("--no-vcam", action="store_true", help="preview only, no virtual camera")
     g.add_argument("--no-preview", action="store_true", help="run headless")
     g.add_argument("--vcam-device", default=None)
     g.add_argument("--vcam-backend", default=None, help="obs | unitycapture | v4l2loopback")
+    g.add_argument("--browser-source", action=BOOL,
+                   help="transparent avatar for OBS: add a Browser Source with http://127.0.0.1:PORT/")
+    g.add_argument("--browser-port", type=int, help="port of the browser source (default 8765)")
+    g.add_argument("--hotkeys", action=BOOL, help="global hotkeys for expressions (default on)")
 
     g = p.add_argument_group("mapping (if the avatar moves the wrong way)")
     g.add_argument("--invert-yaw", action=BOOL)
@@ -65,6 +77,12 @@ def settings_with_args(base: Settings, a: argparse.Namespace) -> Settings:
     theme = Path(given.get("theme", "")).expanduser()
     if theme.suffix == ".toml":  # a file: keep working from any folder once saved
         given["theme"] = str(theme.resolve())
+    if given.get("avatar"):
+        from .avatars.base import available_avatars
+
+        avatar = Path(given["avatar"]).expanduser()
+        if given["avatar"] not in available_avatars() and avatar.is_dir():  # a PNG avatar folder
+            given["avatar"] = str(avatar.resolve())
     data = {**vars(base), **given}
     return settings_from_dict(data)
 
@@ -157,7 +175,7 @@ def _cmd_bench(a: argparse.Namespace) -> None:
 def _cmd_demo(a: argparse.Namespace) -> None:
     from .tools import render_demo
 
-    render_demo(a.out, *a.size, avatar=a.avatar, theme=a.theme)
+    render_demo(a.out, *a.size, avatar=a.avatar, theme=a.theme, background=a.background)
     print(f"wrote {a.out}")
 
 
@@ -187,18 +205,41 @@ def _cmd_themes(a: argparse.Namespace) -> None:
 
 
 def _cmd_avatars(a: argparse.Namespace) -> None:
-    from .avatars.base import available_avatars
+    from .avatars.base import PNG_TARGET, available_avatars
 
+    if a.new:
+        from .avatars.png import write_template
+
+        written = write_template(a.new)
+        print(f"wrote {len(written)} files in {a.new}: paint over the pictures, then try it with\n"
+              f"  puppetcam --avatar {a.new}\n"
+              f"Options (layers, motion, expressions and their hotkeys) are in {a.new / 'avatar.toml'}")
+        return
+    if a.check:
+        from .avatars.png import describe
+
+        print(describe(a.check))
+        return
     for name, target in sorted(available_avatars().items()):
-        print(f"{name:12} {target}")
+        kind = "PNG avatar" if target.startswith(PNG_TARGET) else target
+        print(f"{name:14} {kind}")
+    print("\nOr your own PNG avatar: puppetcam avatars --new my-avatar")
+
+
+def _cmd_mics(a: argparse.Namespace) -> None:
+    from .audio import list_mics
+
+    print("\n".join(list_mics()) or "no microphone found")
+    print("\n* = the default. Pick one with: puppetcam --mic-device NUMBER --save")
 
 
 def _cmd_doctor(a: argparse.Namespace) -> None:
     from .doctor import run_checks
     from .settings import load_settings
 
-    camera = a.camera if a.camera is not None else load_settings().camera
-    if not run_checks(camera=camera, vcam=not a.no_vcam):
+    s = load_settings()
+    camera = a.camera if a.camera is not None else s.camera
+    if not run_checks(camera=camera, vcam=not a.no_vcam, webcam=s.webcam, settings=s):
         raise SystemExit(1)
 
 
@@ -234,8 +275,9 @@ def build_parser() -> argparse.ArgumentParser:
     d = sub.add_parser("demo", help="render a scripted clip (mp4 or gif), no webcam")
     d.add_argument("out", type=Path, nargs="?", default=Path("demo.mp4"))
     d.add_argument("--size", type=parse_size, default=(640, 360))
-    d.add_argument("--avatar", default=None)
+    d.add_argument("--avatar", default=None, help="avatar name or PNG avatar folder")
     d.add_argument("--theme", default=None)
+    d.add_argument("--background", default="", help="green, magenta or #RRGGBB")
     d.set_defaults(func=_cmd_demo)
 
     th = sub.add_parser("themes", help="list built-in themes, export one to customize, or check a file")
@@ -247,8 +289,14 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--model", type=Path, default=None)
     m.set_defaults(func=_cmd_download)
 
-    av = sub.add_parser("avatars", help="list installed avatars")
+    av = sub.add_parser("avatars", help="list avatars, or make your own from PNG pictures")
+    av.add_argument("--new", type=Path, metavar="FOLDER",
+                    help="write a ready-to-run PNG avatar to paint over")
+    av.add_argument("--check", type=Path, metavar="FOLDER", help="validate a PNG avatar folder")
     av.set_defaults(func=_cmd_avatars)
+
+    mi = sub.add_parser("mics", help="list microphones")
+    mi.set_defaults(func=_cmd_mics)
 
     su = sub.add_parser("setup", help="Linux: set up the virtual camera (also after reboots) "
                                       "and add Puppetcam to the applications menu")
@@ -264,7 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 COMMANDS = {"run", "tray", "setup", "settings", "bench", "demo", "themes", "download-model", "avatars",
-            "doctor"}
+            "mics", "doctor"}
 VERBOSE = ("-v", "--verbose")
 
 

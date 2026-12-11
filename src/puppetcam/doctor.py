@@ -64,11 +64,47 @@ def _check_camera(index: int) -> Callable[[], tuple[str, str]]:
     return check
 
 
-def _check_mic() -> tuple[str, str]:
-    from .audio import MicLevel
+def _check_mic(device: str = "", webcam: bool = True) -> Callable[[], tuple[str, str]]:
+    def check() -> tuple[str, str]:
+        from .audio import MicLevel, mic_device
 
-    MicLevel().start().stop()
-    return OK, "microphone (used only for lip-sync in away mode)"
+        MicLevel(device=mic_device(device)).start().stop()
+        use = "for lip-sync in away mode" if webcam else "moves the mouth (no webcam mode)"
+        return OK, f"microphone {device or '(default)'}: {use}"
+    return check
+
+
+def _check_avatar(settings) -> Callable[[], tuple[str, str]]:
+    def check() -> tuple[str, str]:
+        from .avatars import load_avatar
+        from .themes import load_theme, parse_background
+
+        av = load_avatar(settings.avatar or None, 320, 180, theme=load_theme(settings.theme),
+                         background=parse_background(settings.background))
+        keys = av.state_keys()
+        if hasattr(av, "close"):
+            av.close()
+        msg = f"avatar {av.name}"
+        if av.states:
+            msg += f", expressions: {', '.join(av.states)}"
+        if keys and settings.hotkeys and sys.platform == "darwin":
+            return WARN, (msg + "\n       hotkeys need permission: System Settings > Privacy & Security >"
+                          "\n       Accessibility and Input Monitoring, add your terminal or puppetcam")
+        return OK, msg
+    return check
+
+
+def _check_port(port: int) -> Callable[[], tuple[str, str]]:
+    def check() -> tuple[str, str]:
+        import socket
+
+        with socket.socket() as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+            except OSError:
+                return FAIL, f"OBS browser source: port {port} is busy (is puppetcam already running?)"
+        return OK, f"OBS browser source on http://127.0.0.1:{port}/"
+    return check
 
 
 def _check_vcam() -> tuple[str, str]:
@@ -88,22 +124,33 @@ def _check_vcam() -> tuple[str, str]:
 
 _HINTS = {
     "camera": "check that no other app is using the webcam, or try --camera 1",
-    "microphone": "optional: puppetcam still works, away mode just won't lip-sync",
+    "microphone": ("list them with: puppetcam mics, pick one with: puppetcam --mic-device N --save\n"
+                   "          (with the webcam on it's optional: away mode just won't lip-sync)"),
+    "avatar": "check a PNG avatar folder with: puppetcam avatars --check FOLDER",
     "virtual camera": ("on Linux run: puppetcam setup\n          on macOS/Windows quit OBS "
                        "(its own Virtual Camera must be stopped) and retry"),
 }
 
 
-def run_checks(camera: int = 0, vcam: bool = True) -> bool:
+def run_checks(camera: int = 0, vcam: bool = True, webcam: bool = True, settings=None) -> bool:
+    from .settings import Settings
+
+    settings = settings or Settings()
     print(f"puppetcam {__version__} on {platform.platform()}")
     checks: list[tuple[str, Callable[[], tuple[str, str]], bool]] = [
         ("python", _check_python, True),
         ("settings", _check_settings, True),
-        ("face model", _check_model, True),
-        ("face tracker", _check_tracker, True),
-        ("camera", _check_camera(camera), True),
-        ("microphone", _check_mic, False),
+        ("avatar", _check_avatar(settings), True),
     ]
+    if webcam:
+        checks += [
+            ("face model", _check_model, True),
+            ("face tracker", _check_tracker, True),
+            ("camera", _check_camera(camera), True),
+        ]
+    checks.append(("microphone", _check_mic(settings.mic_device, webcam), not webcam))
+    if settings.browser_source:
+        checks.append(("browser source", _check_port(settings.browser_port), True))
     if vcam:
         checks.append(("virtual camera", _check_vcam, True))
     healthy = True

@@ -24,7 +24,7 @@ import numpy as np
 
 from ..params import AvatarParams
 from ..themes import Theme
-from .base import Avatar
+from .base import BGR, Avatar, solid
 from .sprout import SproutAvatar, draw_badge
 
 log = logging.getLogger(__name__)
@@ -247,6 +247,7 @@ void main() {
 class Sprout3DAvatar(Avatar):
     name = "sprout3d"
     style = "toon"
+    supports_alpha = True
 
     def __init__(self, width: int, height: int, badge: bool = True, theme: Theme | None = None) -> None:
         super().__init__(width, height, badge, theme)
@@ -361,13 +362,28 @@ class Sprout3DAvatar(Avatar):
 
     # ------------------------------------------------------------ render
     def render(self, p: AvatarParams, dt: float) -> np.ndarray:
-        if self.ctx is None:
-            self._init_gl()
-        with self.ctx:  # current in this thread (matters with several avatars, or a new thread)
-            out = self._render(p, dt)
+        out = self.compose(self._render_premultiplied(p, dt))
         if self.badge:
             draw_badge(out)
         return out
+
+    def render_rgba(self, p: AvatarParams, dt: float) -> np.ndarray:
+        out = self._render_premultiplied(p, dt)  # a fresh array every frame
+        if self.badge:
+            draw_badge(out)
+        return out
+
+    def backdrop(self) -> np.ndarray:
+        return self._bg
+
+    def set_background(self, color: BGR) -> None:
+        self._bg = solid(self.width, self.height, color)
+
+    def _render_premultiplied(self, p: AvatarParams, dt: float) -> np.ndarray:
+        if self.ctx is None:
+            self._init_gl()
+        with self.ctx:  # current in this thread (matters with several avatars, or a new thread)
+            return self._render(p, dt)
 
     def close(self) -> None:
         if self.ctx is not None:
@@ -486,10 +502,8 @@ class Sprout3DAvatar(Avatar):
 
         self.ctx.copy_framebuffer(self.fbo, self.fbo_ms)
         raw = np.frombuffer(self.fbo.read(components=4), np.uint8).reshape(self.height, self.width, 4)[::-1]
-        rgb = raw[..., :3][..., ::-1].astype(np.uint16)  # premultiplied (cleared to 0,0,0,0)
-        alpha = raw[..., 3:4].astype(np.uint16)
-        out = rgb + (self._bg.astype(np.uint16) * (255 - alpha) + 127) // 255
-        return np.minimum(out, 255).astype(np.uint8)
+        # RGBA -> BGRA, premultiplied (the framebuffer was cleared to 0,0,0,0)
+        return np.ascontiguousarray(raw[..., [2, 1, 0, 3]])
 
 
 class Sprout3DSoftAvatar(Sprout3DAvatar):
