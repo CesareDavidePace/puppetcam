@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 **PNGtuber mode: a lightweight avatar for streams too.**
 

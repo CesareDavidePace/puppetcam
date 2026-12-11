@@ -32,14 +32,14 @@ your stream with a transparent background.
 
 > Status: alpha. Expect rough edges, and please open issues.
 >
-> This README describes **puppetcam 0.2.1** plus what's coming in the next release:
-> PNG avatars, the no-webcam mode, the OBS browser source, chroma backgrounds and expression
-> hotkeys (marked *next release*). To try them now:
-> `pip install "git+https://github.com/cesaredavidepace/puppetcam"`.
+> This README describes **puppetcam 0.3.0**: PNG avatars, the no-webcam mode, the OBS browser
+> source, chroma backgrounds and expression hotkeys are new in this version
+> ([changelog](CHANGELOG.md)). Upgrade with `pip install --upgrade puppetcam`.
 
 ## Quick start
 
-**1. Install a virtual camera backend** (one time):
+**1. Install a virtual camera backend** (one time; only for calls: for a stream, skip to step 2
+and see [PNGtuber mode](#streaming-pngtuber-mode)):
 
 | OS | What to install |
 | --- | --- |
@@ -135,14 +135,15 @@ Flags always win over the file for that run: with `badge = false` saved,
   **Zoom:** Settings → Video → Camera.
 - **Turn off background blur and virtual backgrounds** in the meeting app: they try to cut a
   person out of the cartoon. Change the background with a [theme](#themes-make-it-yours) instead.
-- Your own self-view may show the AVATAR badge mirrored. Others see it the right way round.
+- Your own self-view is mirrored, like a mirror: the AVATAR badge reads backwards and the avatar
+  turns the opposite way to you. Others see it the right way round.
 - Small expressions too subtle? Try `puppetcam --sensitivity 2` (default 1.5), and press `c`
   to recalibrate with a relaxed face. If the avatar jitters while you're still, go down to 1.2.
 
 ### Installing the app
 
-Download `Puppetcam-0.2.1-macos-arm64.dmg` (Apple Silicon) or
-`Puppetcam-0.2.1-windows-setup.exe` from the
+Download `Puppetcam-0.3.0-macos-arm64.dmg` (Apple Silicon) or
+`Puppetcam-0.3.0-windows-setup.exe` from the
 [releases page](https://github.com/cesaredavidepace/puppetcam/releases).
 
 - On macOS, drag Puppetcam to Applications and open it; it lives in the menu bar.
@@ -223,7 +224,7 @@ already ship a signed one), writes `/etc/modules-load.d/puppetcam.conf` and
 
 ## Streaming: PNGtuber mode
 
-*Next release.* A PNGtuber is a drawn avatar that talks when you talk. puppetcam does that
+A PNGtuber is a drawn avatar that talks when you talk. puppetcam does that
 with very little CPU, so it leaves room for the game and OBS on a modest PC.
 
 ```bash
@@ -294,7 +295,7 @@ puppetcam demo demo.mp4            # render a scripted clip, no webcam needed
 
 ## Draw your own avatar (PNG)
 
-*Next release.* No code: a folder of pictures. The quickest way to start:
+No code: a folder of pictures. The quickest way to start:
 
 ```bash
 puppetcam avatars --new my-avatar      # a working avatar to paint over
