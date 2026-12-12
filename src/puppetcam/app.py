@@ -13,7 +13,7 @@ import cv2
 
 from .audio import mic_device, try_open_mic
 from .avatars.base import Avatar, load_avatar
-from .capture import SensorThread
+from .capture import LoopbackDetector, SensorThread
 from .engine import Engine
 from .mapping import MappingConfig
 from .platform_tweaks import disable_app_nap
@@ -106,6 +106,7 @@ class Session:
                 self.sensor = SensorThread(
                     self.tracker, cfg.camera, cfg.cam_width, cfg.cam_height,
                     track_fps=cfg.track_fps, away_track_fps=cfg.away_track_fps, keep_frame=cfg.preview,
+                    loopback=LoopbackDetector() if cfg.vcam else None,  # only our vcam can loop back
                 )
             else:
                 log.info("No webcam: the microphone moves the mouth%s",
@@ -204,6 +205,8 @@ class Session:
             frame_times.append(t)
             if vcam:
                 vcam.send(frame)
+                if sensor and sensor.loopback is not None:
+                    sensor.loopback.note_output(frame)
             if t < self._preview_until:
                 self.latest_frame = (frame if frame is not None else self.avatar.compose(rgba)).copy()
 

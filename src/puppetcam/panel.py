@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import secrets
 import shutil
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -33,6 +35,9 @@ log = logging.getLogger(__name__)
 
 KOFI_URL = "https://ko-fi.com/cesaredavidepace"
 REPO_URL = "https://github.com/CesareDavidePace/puppetcam"
+WINDOW_TITLE = "puppetcam"  # panel.html's <title>: how the open window is found again
+# A window polls every 0.6 s, but a minimized one's timers can slow to once a minute.
+WINDOW_ALIVE = 90.0
 WEB_FILES = {"/": ("panel.html", "text/html; charset=utf-8"),
              "/panel.css": ("panel.css", "text/css; charset=utf-8"),
              "/panel.js": ("panel.js", "text/javascript; charset=utf-8"),
@@ -55,6 +60,7 @@ class PanelServer:
     def __init__(self, app, port: int = 0, host: str = "127.0.0.1") -> None:
         self.app = app
         self.token = secrets.token_urlsafe(24)
+        self.last_seen = float("-inf")  # when a window last asked for the state
         self._thumbs: dict[tuple, bytes] = {}
         self._thumb_lock = threading.Lock()
         panel = self
@@ -85,6 +91,7 @@ class PanelServer:
                     return self._send(401, b"missing token")
                 try:
                     if path == "/api/state":
+                        panel.last_seen = time.monotonic()  # the window polls this: it is open
                         return self._json(panel.state())
                     if path == "/api/preview.jpg":
                         jpg = panel.preview_jpeg()
@@ -237,6 +244,8 @@ class PanelServer:
                 app.setup_vcam()
             else:
                 raise ValueError(f"unknown action {name!r}")
+        elif path == "/api/window":  # puppetcam was launched again
+            self.open_window()
         else:
             raise KeyError(f"no endpoint {path}")
         return None
@@ -320,7 +329,13 @@ class PanelServer:
         return self._favicon
 
     # ------------------------------------------------------------------ window
+    def window_open(self) -> bool:
+        return time.monotonic() - self.last_seen < WINDOW_ALIVE
+
     def open_window(self) -> None:
+        """Bring the open window to the front; open one only if there is none."""
+        if self.window_open() and raise_app_window():
+            return
         open_app_window(self.url)
 
     def close(self) -> None:
@@ -357,8 +372,103 @@ def _chromium() -> list[str] | None:
     return None
 
 
+def allow_foreground() -> None:
+    """Windows: let the window we're about to open or raise come to the front.
+
+    Only the app you last clicked may take the foreground; this hands that right on.
+    """
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)  # ASFW_ANY
+        except Exception:
+            log.debug("AllowSetForegroundWindow failed", exc_info=True)
+
+
+def raise_app_window(title: str = WINDOW_TITLE) -> bool:
+    """Windows: bring the puppetcam window to the front, restoring it if minimized.
+
+    It is the browser's app window titled ``title``: Chromium's window class, in the
+    browser that ``open_app_window`` starts. False when there's none, or on another OS.
+    """
+    if sys.platform != "win32":
+        return False
+    exe = _chromium()
+    if not exe:
+        return False
+    try:
+        return _raise_win32(title, os.path.normcase(os.path.abspath(exe[0])))
+    except Exception:
+        log.debug("could not raise the window", exc_info=True)
+        return False
+
+
+def _raise_win32(title: str, browser: str) -> bool:
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    hwnd_t = wintypes.HWND
+    enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, hwnd_t, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [enum_proc, wintypes.LPARAM]
+    for name in ("IsWindowVisible", "IsIconic", "SetForegroundWindow"):
+        getattr(user32, name).argtypes = [hwnd_t]
+    user32.GetWindowTextW.argtypes = user32.GetClassNameW.argtypes = [hwnd_t, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowThreadProcessId.argtypes = [hwnd_t, ctypes.POINTER(wintypes.DWORD)]
+    user32.ShowWindow.argtypes = [hwnd_t, ctypes.c_int]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                    ctypes.POINTER(wintypes.DWORD)]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+    def image(pid: int) -> str:
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ""
+        try:
+            buf, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+            ok = kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size))
+            return buf.value if ok else ""
+        finally:
+            kernel32.CloseHandle(handle)
+
+    found: list = []
+    text = ctypes.create_unicode_buffer(256)
+
+    @enum_proc
+    def each(hwnd, _lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        user32.GetWindowTextW(hwnd, text, 256)
+        if text.value != title:
+            return True
+        user32.GetClassNameW(hwnd, text, 256)
+        if text.value != "Chrome_WidgetWin_1":
+            return True
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if os.path.normcase(image(pid.value)) == browser:
+            found.append(hwnd)
+            return False  # stop
+        return True
+
+    user32.EnumWindows(each, 0)
+    if not found:
+        return False
+    hwnd = found[0]
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    if not user32.SetForegroundWindow(hwnd):
+        log.debug("SetForegroundWindow refused: the window flashes in the taskbar instead")
+    return True
+
+
 def open_app_window(url: str) -> None:
     exe = _chromium()
+    allow_foreground()
     if exe:
         try:
             # Its own profile folder: the window opens even when the browser is already running,

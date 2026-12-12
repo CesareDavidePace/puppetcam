@@ -476,8 +476,26 @@ def open_running_window() -> bool:
         return False
     if not url.startswith("http://127.0.0.1:"):
         return False
-    from .panel import open_app_window
+    from .panel import allow_foreground, open_app_window
 
+    # Ask the running puppetcam: it knows whether its window is open, and brings that one
+    # to the front instead of opening another. We were just launched, so we may hand it
+    # the right to take the foreground.
+    allow_foreground()
+    import urllib.request
+    from urllib.parse import parse_qs, urlsplit
+
+    parts = urlsplit(url)
+    token = (parse_qs(parts.query).get("t") or [""])[0]
+    req = urllib.request.Request(f"{parts.scheme}://{parts.netloc}/api/window", data=b"{}", method="POST",
+                                 headers={"X-Puppetcam-Token": token, "Content-Type": "application/json"})
+    direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never via a system proxy
+    try:
+        with direct.open(req, timeout=5) as r:
+            if r.status == 200:
+                return True
+    except OSError:
+        log.debug("the running puppetcam did not answer: opening its address", exc_info=True)
     open_app_window(url)
     return True
 

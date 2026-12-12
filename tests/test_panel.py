@@ -128,6 +128,54 @@ def test_thumbnails(panel):
     assert request(server, "/api/preview.jpg")[0] == 204  # not running
 
 
+@pytest.fixture
+def windows(monkeypatch):
+    """Record windows opened and raised instead of starting a browser."""
+    import puppetcam.panel
+
+    log = {"opened": [], "raised": 0, "found": True}
+
+    def raise_app_window():
+        log["raised"] += 1
+        return log["found"]
+
+    monkeypatch.setattr(puppetcam.panel, "open_app_window", log["opened"].append)
+    monkeypatch.setattr(puppetcam.panel, "raise_app_window", raise_app_window)
+    return log
+
+
+def test_open_window_brings_back_the_open_one(panel, windows):
+    server, _ = panel
+    server.open_window()  # no window yet
+    assert windows["opened"] == [server.url] and windows["raised"] == 0
+    assert request(server, "/api/state", token=False)[0] == 401
+    server.open_window()  # a stale window (old key) doesn't count
+    assert len(windows["opened"]) == 2 and windows["raised"] == 0
+    request(server, "/api/state")  # the window polls
+    server.open_window()
+    assert len(windows["opened"]) == 2 and windows["raised"] == 1
+    windows["found"] = False  # it was closed a moment ago
+    server.open_window()
+    assert len(windows["opened"]) == 3
+
+
+def test_launching_again_asks_the_running_one(panel, windows, monkeypatch, tmp_path):
+    import puppetcam.tray
+
+    server, _ = panel
+    url_file = tmp_path / "panel.url"
+    monkeypatch.setattr(puppetcam.tray, "panel_url_path", lambda: url_file)
+    url_file.write_text(server.url, encoding="utf-8")
+    request(server, "/api/state")  # its window is open
+    assert puppetcam.tray.open_running_window()
+    assert windows["raised"] == 1 and windows["opened"] == []
+    assert request(server, "/api/window", {}, token=False)[0] == 403
+
+    server.close()  # gone, but its address is still saved: open it anyway
+    assert puppetcam.tray.open_running_window()
+    assert windows["opened"] == [server.url]
+
+
 def test_tray_menu_has_the_window_and_kofi(settings_file=None):
     pytest.importorskip("pystray", exc_type=Exception)
     from puppetcam.tray import TrayApp

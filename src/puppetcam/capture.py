@@ -52,6 +52,74 @@ def open_camera(index: int, width: int, height: int, fps: int) -> cv2.VideoCaptu
     return cap
 
 
+def _signature(img: np.ndarray) -> np.ndarray:
+    small = cv2.resize(img, LoopbackDetector.SIZE, interpolation=cv2.INTER_AREA)
+    return cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype(np.float32)
+
+
+def _fits(img: np.ndarray, aspect: float) -> tuple[np.ndarray, ...]:
+    """``img`` as a camera of another aspect ratio may show it: stretched, letterboxed, cropped."""
+    h, w = img.shape[:2]
+    if abs(w / h - aspect) < 0.01:
+        return (img,)
+    if w / h > aspect:  # wider than the camera: bars above and below, or cut the sides
+        pad = int(round((w / aspect - h) / 2))
+        boxed = cv2.copyMakeBorder(img, pad, pad, 0, 0, cv2.BORDER_CONSTANT)
+        cw = int(round(h * aspect))
+        cropped = img[:, (w - cw) // 2:(w - cw) // 2 + cw]
+    else:  # taller: bars left and right, or cut top and bottom
+        pad = int(round((h * aspect - w) / 2))
+        boxed = cv2.copyMakeBorder(img, 0, 0, pad, pad, cv2.BORDER_CONSTANT)
+        ch = int(round(w / aspect))
+        cropped = img[(h - ch) // 2:(h - ch) // 2 + ch]
+    return img, boxed, cropped
+
+
+class CameraLoopError(RuntimeError):
+    pass
+
+
+class LoopbackDetector:
+    """Notices when the "webcam" is puppetcam's own virtual camera.
+
+    With no webcam connected, the only camera Windows lists can be OBS Virtual
+    Camera: our own output. Tracking it, the avatar would follow itself. The
+    render loop hands every frame it sends to ``note_output``; the sensor thread
+    compares camera frames with them a few times per second, in tiny greyscale
+    copies. A virtual camera may stretch, letterbox or crop our frame to its own
+    size, so each is compared all three ways.
+    """
+
+    SIZE = (32, 24)
+    THRESHOLD = 8.0  # mean absolute difference (0-255) of the tiny copies
+    NEEDED = 8  # matching checks in a row: about 2 s
+    INTERVAL = 0.25  # seconds between checks
+
+    def __init__(self) -> None:
+        self._outputs: deque[np.ndarray] = deque(maxlen=15)  # half a second: the loop lags a little
+        self._last_check = 0.0
+        self.hits = 0
+
+    def note_output(self, frame: np.ndarray) -> None:
+        h, w = frame.shape[:2]
+        small = (128, max(1, round(128 * h / w)))
+        self._outputs.append(cv2.resize(frame, small, interpolation=cv2.INTER_AREA))
+
+    def check(self, cam_frame: np.ndarray, now: float) -> bool:
+        """True once the camera has shown our own output for a while."""
+        if now - self._last_check < self.INTERVAL:
+            return False
+        self._last_check = now
+        outputs = tuple(self._outputs)  # appended to from the render thread
+        if not outputs:
+            return False
+        h, w = cam_frame.shape[:2]
+        cam = _signature(cam_frame)
+        best = min(float(np.abs(_signature(v) - cam).mean()) for o in outputs for v in _fits(o, w / h))
+        self.hits = self.hits + 1 if best < self.THRESHOLD else 0
+        return self.hits >= self.NEEDED
+
+
 class SensorThread(threading.Thread):
     def __init__(
         self,
@@ -63,9 +131,12 @@ class SensorThread(threading.Thread):
         track_fps: float = 30.0,
         away_track_fps: float = 4.0,
         keep_frame: bool = False,
+        loopback: LoopbackDetector | None = None,
     ) -> None:
         super().__init__(name="puppetcam-sensor", daemon=True)
         self.tracker = tracker
+        self.camera = camera
+        self.loopback = loopback
         self.cap = open_camera(camera, width, height, camera_fps)
         self.active_interval = 1.0 / track_fps
         self.away_interval = 1.0 / max(min(away_track_fps, track_fps), 0.5)
@@ -101,6 +172,11 @@ class SensorThread(threading.Thread):
                     time.sleep(0.01)
                     continue
                 last_track = now
+                if self.loopback is not None and self.loopback.check(frame, now):
+                    raise CameraLoopError(
+                        f"Camera {self.camera} shows puppetcam's own output: it's a virtual camera "
+                        "(like OBS Virtual Camera), not a webcam. Connect a webcam, pick another camera, "
+                        "or turn the webcam off to move the mouth with the microphone.")
                 t0 = time.perf_counter()
                 obs = self.tracker.process(frame, now)
                 self.track_ms.append((time.perf_counter() - t0) * 1000.0)

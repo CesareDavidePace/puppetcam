@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **One puppetcam window:** **Open puppetcam…** and launching puppetcam again bring the open
+  window back to the front (restoring it if minimized) instead of opening another one (Windows;
+  on macOS and Linux a new window still opens).
+- **No more avatar following itself:** with no webcam connected, the only camera Windows lists
+  can be OBS Virtual Camera, puppetcam's own output. puppetcam now notices it in about two
+  seconds and stops with a clear message, instead of tracking its own avatar.
+
 ## 0.4.0
 
 **The puppetcam window, and a website.**
