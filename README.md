@@ -17,7 +17,7 @@ your stream with a transparent background.
 
 | In a call: your webcam drives it | On a stream: your voice drives it |
 | --- | --- |
-| ![demo](docs/demo.gif) | ![PNGtuber demo](docs/pngtuber.gif) |
+| <img src="docs/demo.gif" alt="demo" width="400"> | <img src="docs/pngtuber.gif" alt="PNGtuber demo" width="400"> |
 
 - **Works everywhere:** shows up as a virtual camera, not a plugin for one app; on a stream,
   as an OBS Browser Source with a transparent background.
