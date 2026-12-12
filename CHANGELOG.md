@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+**The puppetcam window, and a website.**
 
 - **The puppetcam window:** a control panel with a live preview, an avatar gallery with
   thumbnails, expressions, stream options, camera and microphone settings (with a live level meter

@@ -36,9 +36,9 @@ your stream with a transparent background.
 
 > Status: alpha. Expect rough edges, and please open issues.
 >
-> This README describes **puppetcam 0.3.0**: PNG avatars, the no-webcam mode, the OBS browser
-> source, chroma backgrounds and expression hotkeys are new in this version
-> ([changelog](CHANGELOG.md)). Upgrade with `pip install --upgrade puppetcam`.
+> This README describes **puppetcam 0.4.0**: the puppetcam window (a control panel with a live
+> preview) and the [website](https://cesaredavidepace.github.io/puppetcam/) are new in this
+> version ([changelog](CHANGELOG.md)). Upgrade with `pip install --upgrade puppetcam`.
 
 ## Quick start
 
@@ -165,8 +165,8 @@ Flags always win over the file for that run: with `badge = false` saved,
 
 ### Installing the app
 
-Download `Puppetcam-0.3.0-macos-arm64.dmg` (Apple Silicon) or
-`Puppetcam-0.3.0-windows-setup.exe` from the
+Download `Puppetcam-0.4.0-macos-arm64.dmg` (Apple Silicon) or
+`Puppetcam-0.4.0-windows-setup.exe` from the
 [releases page](https://github.com/cesaredavidepace/puppetcam/releases).
 
 - On macOS, drag Puppetcam to Applications and open it; it lives in the menu bar.
